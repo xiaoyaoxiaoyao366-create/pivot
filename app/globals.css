@@ -10,6 +10,28 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* 1. 极简高级灰白 */
+  --color-paper: #F8FAFC;
+  --color-muted: #64748B;
+
+  /* 2. 深邃科技黑蓝 */
+  --color-navy-deep: #0F172A;
+  --color-navy-light: #94A3B8;
+
+  /* 3. 柔光紫罗蓝 */
+  --color-lavender-light: #F5F3FF;
+
+  /* 4. 暖米白 */
+  --color-cream: #FAF9F6;
+  --color-charcoal: #1F2937;
+
+  /* 5. Logo 的紫粉色（强调色） */
+  --color-brand-pink: #C084FC;
+
+  /* 6. Logo 的深蓝色（主文字） */
+  --color-brand-blue: #1E40AF;
+  --color-brand-deep-purple: #4C1D95;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -19,8 +41,16 @@
   }
 }
 
+html {
+  overflow-x: clip;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  overflow-x: clip;
 }
+
+/* Hallmark · macrostructure: Side-Rail · tone: modern-minimal · anchor hue: blue */
+/* Genre: modern-minimal · Nav: N3 Side-Rail · Theme: custom (brand system) */

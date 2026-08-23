@@ -1,13 +1,14 @@
 "use client";
 import Link from 'next/link';
 import { useState } from "react";
-import { getDeveloperInfo } from "./actions";
+import { getDeveloperInfo } from "@/app/lib/actions";
 import localFont from 'next/font/local'
 import Image from 'next/image';
 
 const myFont = localFont({
-  src: '../public/庞门正道粗书体6.0.ttf'
+  src: './庞门正道粗书体6.0.ttf'
 })
+
 export default function Home() {
   const [info, setInfo] = useState("");
 
@@ -23,13 +24,16 @@ export default function Home() {
     <div className="flex flex-col flex-1 items-center justify-center bg-white font-sans dark:bg-black">
       <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-center py-32 px-16 bg-white dark:bg-black">
         <div className="text-center">
-          <Image
-            src="/logo.png"
-            width={160}
-            height={160}
-            className="mx-auto"
-            alt="Logo of the website"
-          />
+          <Link
+            href="/mainpage">
+            <Image
+              src="/logo.png"
+              width={160}
+              height={160}
+              className="mx-auto"
+              alt="Logo of the website"
+            />
+          </Link>
           <h1 className={`${myFont.className} text-7xl mb-2 text-center mt-2`} >源枢</h1>
           <p className={`${myFont.className} text-3xl text-center text-gray-500`}>全面信息整合平台</p>
         </div>
