@@ -16,6 +16,18 @@ export async function middleware(req: NextRequest) {
 
   // 1. 检查是否是公开路径
   if (PUBLIC_PATHS.some(path => pathname.startsWith(path))) {
+    // 如果用户在已经有token的情况下还要访问login，就把他放到mainpage
+    if (pathname === '/login' || pathname.startsWith('/login')) {
+      const token = req.cookies.get(TOKEN_NAME)?.value;
+      if (token) {
+        try {
+          jwtVerify(token, SECRET_KEY, { clockTolerance: 60 });
+          return NextResponse.redirect(new URL('/mainpage', req.url))
+        } catch {
+          // token无效，就继续访问
+        }
+      }
+    }
     // 必须要返回一个NextResponse对象
     return NextResponse.next();
   }
