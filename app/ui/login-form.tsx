@@ -17,34 +17,33 @@ export default function LoginForm() {
     undefined,
   );
   return (
+    // formaction提交时nextjs会自动把表单数据封装成一个FormData对象
     <form action={formAction} className="space-y-5">
       <div className="space-y-1">
         <h2 className="text-xl font-semibold text-[#1F2937]">
-          QQ 登录
+          登录
         </h2>
         <p className="text-sm text-[#64748B]">
-          请输入您的 QQ 号和密码
+          请输入您的源枢号和密码
         </p>
       </div>
 
       <div className="space-y-4">
-        {/* QQ号输入 */}
+        {/* 源枢号输入 */}
         <div>
           <label
             className="mb-2 block text-sm font-medium text-[#374151]"
-            htmlFor="qqNumber"
+            htmlFor="username"
           >
-            QQ 号
+            源枢号
           </label>
           <div className="relative">
             <input
               className="peer block w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] py-3 pl-11 text-sm text-[#1F2937] outline-none transition-all placeholder:text-[#9CA3AF] focus:border-[#936dff] focus:bg-white focus:ring-2 focus:ring-[#936dff]/20"
-              id="qqNumber"
+              id="username"
               type="text"
-              name="qqNumber"
-              placeholder="请输入 QQ 号"
-              inputMode="numeric"
-              pattern="[0-9]*"
+              name="username"
+              placeholder="源枢号"
               autoComplete="username"
               required
             />

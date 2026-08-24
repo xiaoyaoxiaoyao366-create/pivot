@@ -4,6 +4,10 @@ import fs from 'fs';
 import path from 'path';
 import dayjs from 'dayjs';
 
+import { createToken, setSessionCookie } from '@/auth'
+import { redirect } from 'next/navigation'
+
+// 从数据库获取帖子的属性的接口
 export interface PostCardPropsDB {
   postId: number;
   authorQQNumber: number;
@@ -19,7 +23,7 @@ export interface PostCardPropsDB {
   imgsUrl: string | null;
   createTime: Date;
 }
-
+// 获取开发人员的接口
 interface User {
   name: string;
   age: number;
@@ -27,7 +31,7 @@ interface User {
   University: string;
   School: string
 }
-
+// 从数据库获取开发人员的函数
 export async function getDeveloperInfo() {
   const [rows] = await pool.query(
     "SELECT name,age,gender,University,School from admin where id = 1 limit 1"
@@ -36,8 +40,8 @@ export async function getDeveloperInfo() {
   const Developer = Developers[0];
   return Developer ? `${Developer.name} ${Developer.age}岁 ${Developer.gender} | ${Developer.University} | ${Developer.School}` : "未找到"
 }
-
-export async function fetchPosts() {
+// 从数据库获取帖子的函数，返回帖子卡片的参数
+export async function fetchPosts(): Promise<PostCardPropsDB | null> {
   try {
     const [rows] = await pool.query(
       `
@@ -66,7 +70,7 @@ export async function fetchPosts() {
     throw new Error('无法获取帖子！');
   }
 }
-
+// 更新数据库的函数，更多用于调试
 export async function handleUpdateDatabase() {
   try {
     // 获取所有数据
@@ -78,7 +82,7 @@ export async function handleUpdateDatabase() {
 
     // 打印每条消息
     let count: number = 0
-    messages.forEach((msg: any) => {
+    messages.forEach((msg: { type: string; time: number; sender: { name: string }; content: { text: string } }) => {
       if (
         // !msg.content.text.includes("收") && //1.屏蔽所有含有"收"的消息
         // !msg.content.text.includes("出") && //2.屏蔽所有含有"出"的消息
@@ -103,6 +107,49 @@ export async function handleUpdateDatabase() {
   }
 }
 
-export async function authenticate() {
-  return
+//账号登录函数
+export async function authenticate(
+  // 先前的状态，这里没用
+  _prevState: string | undefined,
+  // TypeScript自带的类型，formAction提交的时候自动将表单数据封装到这里的函数第二个参数
+  formData: FormData,
+) {
+  const username = formData.get('qqNumber') as string;
+  const password = formData.get('password') as string;
+  // 读取登录后要跳转的地址，如果没有就为mainpage
+  const redirectTo = formData.get('redirectTo') as string || '/mainpage'
+  try {
+    // TODO:实现真正的登录验证逻辑
+
+
+
+
+    //临时方案：任何账号都能登录
+    if (!username || !password) {
+      return '请输入账号和密码！'
+    }
+
+    // 如果成功了，就创建JWT
+    const token = await createToken({
+      username,
+    });
+
+    await setSessionCookie(token);
+    // 最后回到之前的页面
+    redirect(redirectTo)
+    // 处理错误
+  } catch (error) {
+    if (error instanceof Error && error.message === 'NEXT_REDIRECT') {
+      throw error;
+    }
+    // 打印错误日志
+    console.log('登录错误', error);
+    return '登录失败，请稍后再试';
+  }
+}
+// 账号登出函数
+export async function logout(): Promise<void> {
+  const { clearSessionCookie } = await import('@/auth');
+  await clearSessionCookie();
+  redirect('/')
 }

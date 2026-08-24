@@ -1,65 +1,96 @@
+/* Hallmark · component: side-nav · genre: editorial · theme: custom
+ * states: default · hover · focus · active · disabled · loading
+ * contrast: pass
+ */
+
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import PivotLogo from "@/app/ui/pivot-logo";
+import { logout } from "@/app/lib/actions";
+import {
+  HomeIcon,
+  NewspaperIcon,
+  ShoppingBagIcon,
+  Cog6ToothIcon,
+  ArrowRightEndOnRectangleIcon,
+} from "@heroicons/react/24/outline";
 
 const navItems = [
-  { name: "首页", href: "/mainpage" },
-  { name: "校园墙", href: "/mainpage/campuswall" },
-  { name: "二手资源系统", href: "/mainpage/resources" },
-  { name: "设置", href: "/mainpage/settings" },
-  { name: "登出", href: "/mainpage/logout" },
+  { name: "首页", href: "/mainpage", icon: HomeIcon },
+  { name: "校园墙", href: "/mainpage/campuswall", icon: NewspaperIcon },
+  { name: "二手资源", href: "/mainpage/resources", icon: ShoppingBagIcon },
+  { name: "设置", href: "/mainpage/settings", icon: Cog6ToothIcon },
 ];
 
 export default function SideNav() {
   const pathname = usePathname();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logout();
+    } catch {
+      setIsLoggingOut(false);
+    }
+  };
 
   return (
-    <div className="flex h-full flex-col border-r border-slate-200 bg-[var(--color-paper)]">
-      <div className="px-5 py-6 flex">
-        <PivotLogo />
+    <aside className="flex h-full w-64 flex-col bg-[var(--color-paper)] shadow">
+      {/* Logo区域 */}
+      <div className="px-6 pt-8 pb-6">
+        <PivotLogo size="sm" />
       </div>
 
-      {/* 导航链接 */}
-      <nav className="flex-1 px-4 py-2">
-        <ul className="space-y-1">
-          {/* 找到item中的每一项输出 */}
+      {/* 主导航 */}
+      <nav className="flex-1 px-4 py-2" aria-label="主导航">
+        <ul className="space-y-0.5">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
+            const Icon = item.icon;
 
             return (
               <li key={item.name}>
                 <Link
                   href={item.href}
                   className={`
-                    group relative flex items-center rounded-lg px-3 py-2.5 text-sm font-medium
-                    transition-all duration-150 ease-out
-                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-pink)] focus-visible:ring-offset-2
+                    group relative flex items-center gap-3 rounded-lg px-3 py-2.5
+                    text-sm font-medium transition-colors duration-150 ease-out
+                    focus-visible:outline-none focus-visible:ring-2 
+                    focus-visible:ring-[var(--color-brand-pink)]/40 
+                    focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-paper)]
                     ${isActive
-                      ? "bg-white text-[var(--color-brand-blue)] shadow-sm"
-                      : "text-slate-600 hover:bg-white hover:text-[var(--color-brand-blue)] hover:shadow-sm"
+                      ? "bg-[var(--color-lavender-light)] text-[var(--color-brand-deep-purple)] shadow"
+                      : "text-[var(--color-charcoal)]/70 hover:shadow hover:text-[var(--color-charcoal)]"
                     }
                   `}
                   aria-current={isActive ? "page" : undefined}
                 >
-                  {/* 活跃指示条 */}
-                  <span
+                  {/* 活跃指示器 */}
+                  {isActive && (
+                    <span className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-[var(--color-brand-pink)]" />
+                  )}
+
+                  <Icon
                     className={`
-                      absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full
-                      bg-[var(--color-brand-pink)]
-                      transition-all duration-200 ease-out
-                      ${isActive ? "opacity-100" : "opacity-0 group-hover:opacity-60"}
+                      h-5 w-5 shrink-0 transition-colors duration-150
+                      ${isActive
+                        ? "text-[var(--color-brand-pink)]"
+                        : "text-[var(--color-muted)] group-hover:text-[var(--color-brand-pink)]/70"
+                      }
                     `}
+                    aria-hidden="true"
                   />
 
-                  {/* 链接文字 */}
-                  <span className="relative ml-2">
+                  <span className="relative">
                     {item.name}
                     {/* 悬停下划线 */}
                     <span
                       className={`
-                        absolute -bottom-0.5 left-0 h-px bg-[var(--color-brand-pink)]
+                        absolute -bottom-px left-0 h-px bg-[var(--color-brand-pink)]
                         transition-all duration-200 ease-out
                         ${isActive ? "w-full" : "w-0 group-hover:w-full"}
                       `}
@@ -72,16 +103,40 @@ export default function SideNav() {
         </ul>
       </nav>
 
-      {/* 底部信息 */}
-      <div className="border-t border-slate-200 px-5 py-4">
-        <div className="flex items-center gap-2">
-          <div className="h-2 w-2 rounded-full bg-emerald-400" />
-          <span className="text-xs font-medium text-slate-500">系统正常</span>
+      {/* 底部区域 */}
+      <div className="border-t border-gray-200 px-4 py-5 space-y-4">
+
+
+        {/* 系统状态 */}
+        <div className="flex items-center gap-2.5 px-3">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/40" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+          </span>
+          <span className="text-xs font-medium text-[var(--color-muted)]">系统正常</span>
         </div>
-        <div className="mt-2 text-[11px] text-slate-400">
-          源枢 · 江汉大学信息整合平台
+
+        {/* 版权信息 */}
+        <div className="px-3">
+          <p className="text-[11px] leading-relaxed text-[var(--color-muted)]/60">
+            源枢 · 江汉大学信息整合平台
+          </p>
         </div>
+        {/* 登出按钮 */}
+        <form action={handleLogout}>
+          <button
+            type="submit"
+            disabled={isLoggingOut}
+            className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[var(--color-muted)] transition-all duration-150 ease-out hover:bg-red-50/80 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-paper)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer hover:shadow"
+          >
+            <ArrowRightEndOnRectangleIcon
+              className="h-5 w-5 shrink-0 text-[var(--color-muted)] transition-all duration-150 group-hover:text-red-500 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+            <span>{isLoggingOut ? "退出中..." : "退出登录"}</span>
+          </button>
+        </form>
       </div>
-    </div>
+    </aside>
   );
 }
