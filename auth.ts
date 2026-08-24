@@ -6,7 +6,7 @@ const SECRET_KEY = new TextEncoder().encode(
   process.env.JWT_SECRET
 )
 
-const TOKEN_NAME = 'sesson-token';
+const TOKEN_NAME = 'session-token';
 // Token有效期为7天
 const MAX_AGE = 60 * 60 * 24 * 7;
 

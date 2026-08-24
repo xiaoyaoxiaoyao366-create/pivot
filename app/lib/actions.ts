@@ -3,6 +3,7 @@ import pool from "@/app/lib/db";
 import fs from 'fs';
 import path from 'path';
 import dayjs from 'dayjs';
+import bcrypt from 'bcryptjs'
 
 import { createToken, setSessionCookie } from '@/auth'
 import { redirect } from 'next/navigation'
@@ -24,24 +25,37 @@ export interface PostCardPropsDB {
   createTime: Date;
 }
 // 获取开发人员的接口
-interface User {
+interface Developer {
   name: string;
   age: number;
   gender: string;
   University: string;
   School: string
 }
+// 获取用户的接口
+interface UserDB {
+  id: number;
+  user_qq_number: string | null
+  username: string
+  password: string
+  sno: number | null
+  nickname: string
+  avatar: string | null
+  phone: string | null
+  user_group: string
+  create_time: Date
+}
 // 从数据库获取开发人员的函数
 export async function getDeveloperInfo() {
   const [rows] = await pool.query(
     "SELECT name,age,gender,University,School from admin where id = 1 limit 1"
   );
-  const Developers = rows as User[];
+  const Developers = rows as Developer[];
   const Developer = Developers[0];
   return Developer ? `${Developer.name} ${Developer.age}岁 ${Developer.gender} | ${Developer.University} | ${Developer.School}` : "未找到"
 }
 // 从数据库获取帖子的函数，返回帖子卡片的参数
-export async function fetchPosts(): Promise<PostCardPropsDB | null> {
+export async function fetchPosts(): Promise<PostCardPropsDB[] | null> {
   try {
     const [rows] = await pool.query(
       `
@@ -107,35 +121,38 @@ export async function handleUpdateDatabase() {
   }
 }
 
-//账号登录函数
+// 账号登录函数
 export async function authenticate(
   // 先前的状态，这里没用
   _prevState: string | undefined,
   // TypeScript自带的类型，formAction提交的时候自动将表单数据封装到这里的函数第二个参数
   formData: FormData,
 ) {
-  const username = formData.get('qqNumber') as string;
+  const username = formData.get('username') as string;
   const password = formData.get('password') as string;
   // 读取登录后要跳转的地址，如果没有就为mainpage
   const redirectTo = formData.get('redirectTo') as string || '/mainpage'
   try {
-    // TODO:实现真正的登录验证逻辑
-
-
-
-
-    //临时方案：任何账号都能登录
-    if (!username || !password) {
-      return '请输入账号和密码！'
+    // 1.先查用户
+    const [rows] = await pool.query(
+      "SELECT * FROM users WHERE username = ? LIMIT 1",
+      [username]
+    );
+    const users = rows as UserDB[]
+    console.log(users)
+    if (users.length === 0) {
+      return "用户不存在！"
     }
-
-    // 如果成功了，就创建JWT
+    // 2.比对密码（后期需要换成bcrypt）
+    if (password != users[0].password) {
+      return "账号或密码错误！"
+    }
+    // 3.创建JWT
     const token = await createToken({
       username,
     });
-
     await setSessionCookie(token);
-    // 最后回到之前的页面
+    // 4.回到之前的页面
     redirect(redirectTo)
     // 处理错误
   } catch (error) {
