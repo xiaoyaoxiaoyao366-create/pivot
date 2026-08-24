@@ -122,7 +122,7 @@ export async function handleUpdateDatabase() {
 }
 
 // 账号登录函数
-export async function authenticate(
+export async function login(
   // 先前的状态，这里没用
   _prevState: string | undefined,
   // TypeScript自带的类型，formAction提交的时候自动将表单数据封装到这里的函数第二个参数
