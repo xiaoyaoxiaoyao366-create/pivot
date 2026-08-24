@@ -1,8 +1,8 @@
 'use client';
 import {
-  AtSymbolIcon,
   KeyIcon,
   ExclamationCircleIcon,
+  UserIcon,
 } from '@heroicons/react/24/outline';
 import { Button } from '@/app/ui/button';
 import { useActionState } from 'react';
@@ -20,32 +20,35 @@ export default function LoginForm() {
     <form action={formAction} className="space-y-5">
       <div className="space-y-1">
         <h2 className="text-xl font-semibold text-[#1F2937]">
-          账号登录
+          QQ 登录
         </h2>
         <p className="text-sm text-[#64748B]">
-          请输入您的邮箱和密码
+          请输入您的 QQ 号和密码
         </p>
       </div>
 
       <div className="space-y-4">
-        {/* 邮箱输入 */}
+        {/* QQ号输入 */}
         <div>
           <label
             className="mb-2 block text-sm font-medium text-[#374151]"
-            htmlFor="email"
+            htmlFor="qqNumber"
           >
-            邮箱地址
+            QQ 号
           </label>
           <div className="relative">
             <input
               className="peer block w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] py-3 pl-11 text-sm text-[#1F2937] outline-none transition-all placeholder:text-[#9CA3AF] focus:border-[#936dff] focus:bg-white focus:ring-2 focus:ring-[#936dff]/20"
-              id="email"
-              type="email"
-              name="email"
-              placeholder="name@example.com"
+              id="qqNumber"
+              type="text"
+              name="qqNumber"
+              placeholder="请输入 QQ 号"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="username"
               required
             />
-            <AtSymbolIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#9CA3AF] transition-colors peer-focus:text-[#936dff]" />
+            <UserIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#9CA3AF] transition-colors peer-focus:text-[#936dff]" />
           </div>
         </div>
 
@@ -64,6 +67,7 @@ export default function LoginForm() {
               type="password"
               name="password"
               placeholder="请输入密码"
+              autoComplete="current-password"
               required
               minLength={6}
             />
@@ -79,7 +83,7 @@ export default function LoginForm() {
         className="w-full py-3 text-base font-medium transition-all hover:shadow-lg hover:shadow-[#936dff]/25 active:scale-[0.98]"
         aria-disabled={isPending}
       >
-        {isPending ? '登录中...' : '登录'}
+        {isPending ? '登录中...' : '登 录'}
       </Button>
 
       {/* 错误提示 */}
@@ -90,7 +94,7 @@ export default function LoginForm() {
       >
         {errorMessage && (
           <>
-            <ExclamationCircleIcon className="h-4 w-4 text-red-500 shrink-0" />
+            <ExclamationCircleIcon className="h-4 w-4 shrink-0 text-red-500" />
             <p className="text-sm text-red-500">{errorMessage}</p>
           </>
         )}

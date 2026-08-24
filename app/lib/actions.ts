@@ -102,6 +102,7 @@ export async function handleUpdateDatabase() {
     throw new Error('无法更新！');
   }
 }
+
 export async function authenticate() {
   return
 }
