@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
 
 export interface PostCardProps {
   postId: number;
@@ -16,7 +15,7 @@ export interface PostCardProps {
   isDeleted: number;
   isAnonymous: number;
   imgsUrl: string | null;
-  createTime: string;
+  createTime: Date;
 }
 
 export default function PostCard({
@@ -60,7 +59,7 @@ export default function PostCard({
             <span className="text-xs font-normal text-slate-400">QQ:{authorQQNumber}</span>
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-400">
-            <span>{createTime}</span>
+            <span>{createTime.toLocaleString()}</span>
           </div>
         </div>
       </header>

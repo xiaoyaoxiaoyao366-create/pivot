@@ -1,6 +1,24 @@
 'use server'
-import { PostCardProps } from "@/app/ui/components/post-card"
 import pool from "@/app/lib/db";
+import fs from 'fs';
+import path from 'path';
+import dayjs from 'dayjs';
+
+export interface PostCardPropsDB {
+  postId: number;
+  authorQQNumber: number;
+  authorNickname: string;
+  content: string | null;
+  postType: string | null;
+  viewCount: number;
+  praiseCount: number;
+  commentCount: number;
+  shareCount: number;
+  isDeleted: number;
+  isAnonymous: number;
+  imgsUrl: string | null;
+  createTime: Date;
+}
 
 interface User {
   name: string;
@@ -38,28 +56,52 @@ export async function fetchPosts() {
       imgs_url as imgsUrl,
       create_time as createTime
       FROM post_cards
+      ORDER BY create_time DESC
       `
     )
-    const posts = rows as any[];
 
-    // 把 Date 对象转成 ISO 字符串
-    const formattedPosts = posts.map(post => ({
-      ...post,
-      createTime: post.createTime instanceof Date
-        ? post.createTime.toLocaleString('zh-CN', {
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false
-        }).replace(/\//g, '-')
-        : post.createTime,
-    }));
-
-    return formattedPosts as PostCardProps[];
+    return rows as PostCardPropsDB[];
   } catch (error) {
     console.error('数据库错误：', error);
     throw new Error('无法获取帖子！');
   }
+}
+
+export async function handleUpdateDatabase() {
+  try {
+    // 获取所有数据
+    const filePath = path.join(process.cwd(), 'app', 'lib', 'example.json')
+    const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    // 获取所有数据中的所有消息
+    const messages = data.messages;
+
+
+    // 打印每条消息
+    let count: number = 0
+    messages.forEach((msg: any) => {
+      if (
+        // !msg.content.text.includes("收") && //1.屏蔽所有含有"收"的消息
+        // !msg.content.text.includes("出") && //2.屏蔽所有含有"出"的消息
+        // msg.content.text.includes("撤回") && //3.屏蔽所有含有"撤回"的消息
+        msg.type == "reply" //4.屏蔽系统消息
+        // !msg.sender.name.includes("教练") &&//5.屏蔽教练消息
+        // msg.content.elements[0].type == "image" //6.筛选所有图片消息
+        // !msg.content.text.includes("[图片")
+      ) {
+        count++;
+        console.log(`\n在${dayjs(msg.time).format('YYYY-MM-DD HH:mm:ss')}\n【${msg.sender.name}】 ${msg.content.text}`)
+      }
+    })
+    console.log("↓Count")
+    console.log(count)
+
+    // 返回数据
+    return data
+  } catch (error) {
+    console.error('后端错误:', error);
+    throw new Error('无法更新！');
+  }
+}
+export async function authenticate() {
+  return
 }

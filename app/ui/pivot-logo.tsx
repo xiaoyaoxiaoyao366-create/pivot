@@ -5,19 +5,32 @@ import localFont from 'next/font/local'
 const myFont = localFont({
   src: '../庞门正道粗书体6.0.ttf'
 })
-export default function PivotLogo() {
+
+interface PivotLogoProps {
+  size?: 'sm' | 'md' | 'lg';
+}
+
+export default function PivotLogo({ size = 'md' }: PivotLogoProps) {
+  const sizeMap = {
+    sm: { img: 36, text: 'text-3xl' },
+    md: { img: 50, text: 'text-5xl' },
+    lg: { img: 64, text: 'text-6xl' },
+  };
+
+  const { img, text } = sizeMap[size];
+
   return (
     <Link
       href="/mainpage"
-      className="cursor-pointer flex flex-row items-center leading-none">
+      className="cursor-pointer flex flex-row items-center gap-3 leading-none whitespace-nowrap">
       <Image
         src="/logo.png"
-        width={50}
-        height={50}
-        className="mr-2"
+        width={img}
+        height={img}
         alt="Logo of the website"
+        priority
       />
-      <p className={`${myFont.className} text-5xl text-brand-pink`}>源枢</p>
+      <p className={`${myFont.className} ${text} text-brand-pink`}>源枢</p>
     </Link>
   )
 }
