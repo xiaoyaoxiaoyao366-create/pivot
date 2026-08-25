@@ -16,11 +16,13 @@ import {
   ShoppingBagIcon,
   Cog6ToothIcon,
   ArrowRightEndOnRectangleIcon,
+  CalendarDaysIcon,
 } from "@heroicons/react/24/outline";
 
 const navItems = [
   { name: "首页", href: "/mainpage", icon: HomeIcon },
   { name: "校园墙", href: "/mainpage/campuswall", icon: NewspaperIcon },
+  { name: "活动信息", href: "/mainpage/activities", icon: CalendarDaysIcon },
   { name: "二手资源", href: "/mainpage/resources", icon: ShoppingBagIcon },
   { name: "设置", href: "/mainpage/settings", icon: Cog6ToothIcon },
 ];
@@ -64,7 +66,7 @@ export default function SideNav() {
                     focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-paper)]
                     ${isActive
                       ? "bg-[var(--color-lavender-light)] text-[var(--color-brand-deep-purple)] shadow"
-                      : "text-[var(--color-charcoal)]/70 hover:shadow hover:text-[var(--color-charcoal)]"
+                      : "text-[var(--color-charcoal)]/70 hover:shadow hover:text-[var(--color-brand-deep-purple)]"
                     }
                   `}
                   aria-current={isActive ? "page" : undefined}

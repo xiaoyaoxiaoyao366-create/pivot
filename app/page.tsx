@@ -1,7 +1,7 @@
 "use client";
 import Link from 'next/link';
 import { useState } from "react";
-import { getDeveloperInfo } from "@/app/lib/actions";
+import { getDeveloperInfo } from "@/app/lib/data";
 import localFont from 'next/font/local'
 import Image from 'next/image';
 
