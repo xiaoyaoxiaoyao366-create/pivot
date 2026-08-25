@@ -1,4 +1,4 @@
-import PostCard from "@/app/ui/components/post-card";
+import PostCard, { PostCardProps } from "@/app/ui/components/post-card";
 import { fetchPosts, fetchFilteredPosts } from "@/app/lib/data";
 
 export default async function Table({
@@ -8,9 +8,29 @@ export default async function Table({
 }
 ) {
   const postCards = query ? await fetchFilteredPosts(query) : await fetchPosts();
-  return (<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-    {postCards?.map((postCard) => (
-      <PostCard key={postCard.postId} {...postCard} />
-    ))}
-  </div>)
+
+  // 将帖子按顺序分配到最短的列，实现瀑布流效果，（后期需要按照帖子实际的高度来进行排列）
+  const columns: PostCardProps[][] = [[], [], []];
+  postCards?.forEach((post) => {
+    // 每次都找到最短的那一列
+    let minIdx = 0;
+    for (let i = 0; i < 3; i++) {
+      if (columns[minIdx].length > columns[i].length) {
+        minIdx = i;
+      }
+    }
+    columns[minIdx].push(post);
+  });
+
+  return (
+    <div className="flex gap-4 items-start">
+      {columns.map((col, colIndex) => (
+        <div key={colIndex} className="flex-1 flex flex-col gap-4">
+          {col.map((postCard) => (
+            <PostCard key={postCard.postId} {...postCard} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
 }
