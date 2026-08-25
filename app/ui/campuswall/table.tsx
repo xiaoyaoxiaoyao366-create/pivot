@@ -12,24 +12,27 @@ export default async function Table({
   // 并行查询每个作者的昵称，避免在客户端组件中调用服务端函数
   const postsWithNickname = postCards
     ? await Promise.all(
-        postCards.map(async (post) => ({
-          ...post,
-          authorNickname: post.authorUsername ? await getNickname(post.authorUsername) : post.authorUsername,
-        }))
-      )
+      postCards.map(async (post) => ({
+        ...post,
+        authorNickname: post.authorUsername ? await getNickname(post.authorUsername) : post.authorUsername,
+      }))
+    )
     : [];
 
   // 将帖子按顺序分配到最短的列，实现瀑布流效果，（后期需要按照帖子实际的高度来进行排列）
   const columns: PostCardProps[][] = [[], [], []];
+  const realColLength = [0, 0, 0]
   postsWithNickname?.forEach((post) => {
     // 每次都找到最短的那一列
     let minIdx = 0;
     for (let i = 0; i < 3; i++) {
-      if (columns[minIdx].length > columns[i].length) {
+      if (realColLength[minIdx] > realColLength[i]) {
         minIdx = i;
       }
     }
     columns[minIdx].push(post);
+    if (post.content)
+      realColLength[minIdx] += post.content.length
   });
 
   return (
