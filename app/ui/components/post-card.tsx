@@ -97,7 +97,7 @@ export default function PostCard({
         {/* 浏览量 */}
         <button
           // onClick={handleLike}
-          className={`flex items-center gap-1.5 text-sm transition-colors ${"text-slate-500 hover:text-[var(--color-brand-pink)]"
+          className={`flex items-center gap-1.5 text-sm transition-colors ${"text-slate-500 hover:text-[var(--color-brand-purple)]"
             }`}
         >
           <svg className="h-4 w-4" fill={"none"} viewBox="0 0 24 24" stroke="currentColor">
@@ -108,7 +108,7 @@ export default function PostCard({
         {/* 点赞 */}
         <button
           // onClick={handleLike}
-          className={`flex items-center gap-1.5 text-sm transition-colors ${"text-slate-500 hover:text-[var(--color-brand-pink)]"
+          className={`flex items-center gap-1.5 text-sm transition-colors ${"text-slate-500 hover:text-[var(--color-brand-purple)]"
             }`}
         >
           <svg className="h-4 w-4" fill={"none"} viewBox="0 0 24 24" stroke="currentColor">
@@ -128,7 +128,7 @@ export default function PostCard({
         {/* 收藏 */}
         <button
           // onClick={() => setFavorited(!favorited)}
-          className={`flex items-center gap-1.5 text-sm transition-colors ${"text-slate-500 hover:text-[var(--color-brand-pink)]"
+          className={`flex items-center gap-1.5 text-sm transition-colors ${"text-slate-500 hover:text-[var(--color-brand-purple)]"
             }`}
         >
           <svg className="h-4 w-4" fill={"none"} viewBox="0 0 24 24" stroke="currentColor">

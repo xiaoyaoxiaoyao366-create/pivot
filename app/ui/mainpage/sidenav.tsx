@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, } from "react";
 import { getCurrentUsername } from '@/app/lib/actions'
 import PivotLogo from "@/app/ui/pivot-logo";
 import { logout } from "@/app/lib/actions";
@@ -15,6 +14,7 @@ import {
   CalendarDaysIcon,
   UserCircleIcon,
 } from "@heroicons/react/24/outline";
+import NavLink from '@/app/ui/components/NavLink'
 
 const navItems = [
   { name: "首页", href: "/mainpage", icon: HomeIcon },
@@ -51,58 +51,9 @@ export default function SideNav() {
       {/* 主导航 */}
       <nav className="flex-1 px-4 py-2" aria-label="主导航">
         <ul className="space-y-0.5">
-          {navItems.map((item) => {
-            const isActive = pathname === item.href;
-            const Icon = item.icon;
-
-            return (
-              <li key={item.name}>
-                <Link
-                  href={item.href}
-                  className={`
-                    group relative flex items-center gap-3 rounded-lg px-3 py-2.5
-                    text-sm font-medium transition-colors duration-150 ease-out
-                    focus-visible:outline-none focus-visible:ring-2 
-                    focus-visible:ring-[var(--color-brand-pink)]/40 
-                    focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-paper)]
-                    ${isActive
-                      ? "bg-[var(--color-lavender-light)] text-[var(--color-brand-deep-purple)] shadow"
-                      : "text-[var(--color-charcoal)]/70 hover:shadow hover:text-[var(--color-brand-deep-purple)]"
-                    }
-                  `}
-                  aria-current={isActive ? "page" : undefined}
-                >
-                  {/* 活跃指示器 */}
-                  {isActive && (
-                    <span className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-[var(--color-brand-pink)]" />
-                  )}
-
-                  <Icon
-                    className={`
-                      h-5 w-5 shrink-0 transition-colors duration-150
-                      ${isActive
-                        ? "text-[var(--color-brand-pink)]"
-                        : "text-[var(--color-muted)] group-hover:text-[var(--color-brand-pink)]/70"
-                      }
-                    `}
-                    aria-hidden="true"
-                  />
-
-                  <span className="relative">
-                    {item.name}
-                    {/* 悬停下划线 */}
-                    <span
-                      className={`
-                        absolute -bottom-px left-0 h-px bg-[var(--color-brand-pink)]
-                        transition-all duration-200 ease-out
-                        ${isActive ? "w-full" : "w-0 group-hover:w-full"}
-                      `}
-                    />
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
+          {navItems.map((item) => (
+            <NavLink key={item.name} item={item} isActive={pathname === item.href} />
+          ))}
         </ul>
       </nav>
 

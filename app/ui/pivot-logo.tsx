@@ -30,7 +30,7 @@ export default function PivotLogo({ size = 'md' }: PivotLogoProps) {
         alt="Logo of the website"
         priority
       />
-      <p className={`${myFont.className} ${text} text-brand-pink`}>源枢</p>
+      <p className={`${myFont.className} ${text} text-brand-purple`}>源枢</p>
     </Link>
   )
 }

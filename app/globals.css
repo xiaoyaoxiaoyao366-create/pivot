@@ -27,7 +27,7 @@
   --color-charcoal: #1F2937;
 
   /* 5. Logo 的紫粉色（强调色） */
-  --color-brand-pink: #936dff;
+  --color-brand-purple: #936dff;
 
   /* 6. Logo 的深蓝色（主文字） */
   --color-brand-blue: #1E40AF;
@@ -50,6 +50,23 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   overflow-x: clip;
+}
+
+/* 导航点击涟漪动画 */
+@keyframes ripple-expand {
+  0% {
+    transform: scale(0);
+    opacity: 0.1;
+  }
+
+  100% {
+    transform: scale(100);
+    opacity: 0;
+  }
+}
+
+.animate-ripple {
+  animation: ripple-expand 1.2s ease-out forwards;
 }
 
 /* Hallmark · macrostructure: Side-Rail · tone: modern-minimal · anchor hue: blue */
