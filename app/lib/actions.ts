@@ -8,6 +8,7 @@ import bcrypt from 'bcryptjs'
 import { createToken, setSessionCookie, getCurrentUser } from '@/auth'
 import { redirect } from 'next/navigation'
 import { ResultSetHeader } from 'mysql2'
+import { revalidatePath } from 'next/cache';
 
 // 获取用户的接口
 interface UserDB {
@@ -23,6 +24,66 @@ interface UserDB {
   create_time: Date
 }
 
+// 定义返回类型
+type ActionResult = {
+  message: string;
+  success: boolean;
+};
+// 发帖函数
+export async function createPost(formData: FormData): Promise<ActionResult> {
+  // 1. 获取
+  const title = formData.get('title') as string;
+  const content = formData.get('content') as string;
+
+  // 2. 验证
+  if (!title || title.trim().length < 2) {
+    return {
+      success: false,
+      message: '标题至少需要2个字符',
+    };
+  }
+
+  if (!content || content.trim().length < 5) {
+    return {
+      success: false,
+      message: '内容至少需要5个字符',
+    };
+  }
+  console.log('ok')
+
+
+  // 使用Date()来获取当前日期
+  const date = new Date();
+  // 数据插入指令
+  try {
+    // 执行插入操作
+    const username = await getCurrentUsername()
+    const [result] = await pool.query(
+      "INSERT INTO post_cards (author_username,title,content,create_time) VALUES (?, ?, ?, ?)",
+      [username, title, content, date]
+    );
+    const insertResult = result as ResultSetHeader
+    if (insertResult.affectedRows === 1) {
+      // 这里由前端决定是否跳转
+      return {
+        message: '帖子创建成功',
+        success: true
+      }
+    } else {
+      return {
+        message: '帖子创建失败',
+        success: false
+      }
+    }
+
+  } catch (error) {
+    console.error(error);
+    return {
+      message: '数据库错误：无法写入帖子！',
+      success: false
+    }
+  }
+}
 // 更新数据库的函数，更多用于调试
 export async function handleUpdateDatabase() {
   try {
@@ -59,6 +120,7 @@ export async function handleUpdateDatabase() {
     throw new Error('无法更新！');
   }
 }
+// 获取当前账号的函数，直接返回用户名
 export async function getCurrentUsername(): Promise<string | null> {
   const user = await getCurrentUser();
   return user?.username || null;

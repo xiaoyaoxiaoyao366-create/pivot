@@ -4,6 +4,7 @@ import Image from "next/image";
 
 export interface PostCardProps {
   postId: number;
+  title: string;
   authorQQNumber: number;
   authorNickname: string;
   content: string | null;
@@ -20,6 +21,7 @@ export interface PostCardProps {
 
 export default function PostCard({
   postId,
+  title,
   authorQQNumber,
   authorNickname,
   content,
@@ -54,6 +56,7 @@ export default function PostCard({
           className="rounded-full object-cover"
         /> */}
         <div className="flex flex-col">
+          <div className="text-sm font-semibold text-[var(--color-brand-blue)]">{title}</div>
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-brand-blue)]">
             <span>{authorNickname}</span>
             <span className="text-xs font-normal text-slate-400">QQ:{authorQQNumber}</span>

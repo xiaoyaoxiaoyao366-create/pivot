@@ -57,7 +57,7 @@ export default function NavLink({ item, isActive }: { item: NavItem; isActive: b
         {ripples.map((ripple) => (
           <span
             key={ripple.id}
-            className="pointer-events-none absolute rounded-full bg-brand-purple animate-ripple"
+            className="pointer-events-none absolute rounded-full bg-brand-purple animate-ripple ease-in"
             style={{
               left: ripple.x,
               top: ripple.y,

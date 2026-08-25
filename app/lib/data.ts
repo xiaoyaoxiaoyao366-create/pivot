@@ -3,6 +3,7 @@ import pool from "@/app/lib/db";
 // 从数据库获取帖子的属性的接口
 interface PostCardPropsDB {
   postId: number;
+  title: string;
   authorQQNumber: number;
   authorNickname: string;
   content: string | null;
@@ -40,6 +41,7 @@ export async function fetchPosts(): Promise<PostCardPropsDB[] | null> {
       `
       SELECT 
         post_id as postId,
+        title as title,
         author_qq_number as authorQQNumber,
         author_nickname as authorNickname,
         content,
@@ -71,6 +73,7 @@ export async function fetchFilteredPosts(
       `
       SELECT
         post_id as postId,
+        title as title,
         author_qq_number as authorQQNumber,
         author_nickname as authorNickname,
         content,
