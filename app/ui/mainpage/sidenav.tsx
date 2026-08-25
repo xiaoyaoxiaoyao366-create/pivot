@@ -1,13 +1,9 @@
-/* Hallmark · component: side-nav · genre: editorial · theme: custom
- * states: default · hover · focus · active · disabled · loading
- * contrast: pass
- */
-
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { getCurrentUsername } from '@/app/lib/actions'
 import PivotLogo from "@/app/ui/pivot-logo";
 import { logout } from "@/app/lib/actions";
 import {
@@ -17,6 +13,7 @@ import {
   Cog6ToothIcon,
   ArrowRightEndOnRectangleIcon,
   CalendarDaysIcon,
+  UserCircleIcon,
 } from "@heroicons/react/24/outline";
 
 const navItems = [
@@ -28,6 +25,7 @@ const navItems = [
 ];
 
 export default function SideNav() {
+  const [username, setUsername] = useState('')
   const pathname = usePathname();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -39,6 +37,9 @@ export default function SideNav() {
       setIsLoggingOut(false);
     }
   };
+  useEffect(() => {
+    getCurrentUsername().then(username => { setUsername(username || '') });
+  }, []);
 
   return (
     <aside className="flex h-full w-64 flex-col bg-[var(--color-paper)] shadow">
@@ -106,8 +107,38 @@ export default function SideNav() {
       </nav>
 
       {/* 底部区域 */}
-      <div className="border-t border-gray-200 px-4 py-5 space-y-4">
+      <div className="px-4 py-5 space-y-4">
+        {/* 用户信息 */}
+        {username && (
+          <div className="flex items-center gap-3 px-3 py-2">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-lavender-light)]">
+              <UserCircleIcon className="h-5 w-5 text-[var(--color-brand-deep-purple)]" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-[var(--color-charcoal)]">
+                {username}
+              </p>
+              <p className="text-xs text-[var(--color-muted)]">已登录</p>
+            </div>
+          </div>
+        )}
+        {/* 登出按钮 */}
+        <form action={handleLogout}>
+          <button
+            type="submit"
+            disabled={isLoggingOut}
+            className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[var(--color-muted)] transition-all duration-150 ease-out hover:bg-red-50/80 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-paper)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer hover:shadow"
+          >
+            <ArrowRightEndOnRectangleIcon
+              className="h-5 w-5 shrink-0 text-[var(--color-muted)] transition-all duration-150 group-hover:text-red-500 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+            <span>{isLoggingOut ? "退出中..." : "退出登录"}</span>
+          </button>
+        </form>
 
+        {/* 分隔线 */}
+        <div className="border-t border-gray-200" />
 
         {/* 系统状态 */}
         <div className="flex items-center gap-2.5 px-3">
@@ -124,20 +155,7 @@ export default function SideNav() {
             源枢 · 江汉大学信息整合平台
           </p>
         </div>
-        {/* 登出按钮 */}
-        <form action={handleLogout}>
-          <button
-            type="submit"
-            disabled={isLoggingOut}
-            className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[var(--color-muted)] transition-all duration-150 ease-out hover:bg-red-50/80 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-paper)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer hover:shadow"
-          >
-            <ArrowRightEndOnRectangleIcon
-              className="h-5 w-5 shrink-0 text-[var(--color-muted)] transition-all duration-150 group-hover:text-red-500 group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-            <span>{isLoggingOut ? "退出中..." : "退出登录"}</span>
-          </button>
-        </form>
+
       </div>
     </aside>
   );

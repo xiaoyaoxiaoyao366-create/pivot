@@ -5,11 +5,9 @@ import path from 'path';
 import dayjs from 'dayjs';
 import bcrypt from 'bcryptjs'
 
-import { createToken, setSessionCookie } from '@/auth'
+import { createToken, setSessionCookie, getCurrentUser } from '@/auth'
 import { redirect } from 'next/navigation'
 import { ResultSetHeader } from 'mysql2'
-
-
 
 // 获取用户的接口
 interface UserDB {
@@ -24,7 +22,6 @@ interface UserDB {
   user_group: string
   create_time: Date
 }
-
 
 // 更新数据库的函数，更多用于调试
 export async function handleUpdateDatabase() {
@@ -62,7 +59,10 @@ export async function handleUpdateDatabase() {
     throw new Error('无法更新！');
   }
 }
-
+export async function getCurrentUsername(): Promise<string | null> {
+  const user = await getCurrentUser();
+  return user?.username || null;
+}
 // 账号注册函数
 export async function register(
   _prevState: string | undefined,
