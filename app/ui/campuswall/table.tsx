@@ -1,5 +1,5 @@
 import PostCard, { PostCardProps } from "@/app/ui/components/post-card";
-import { fetchPosts, fetchFilteredPosts } from "@/app/lib/data";
+import { fetchPosts, fetchFilteredPosts, getNickname } from "@/app/lib/data";
 
 export default async function Table({
   query,
@@ -9,9 +9,19 @@ export default async function Table({
 ) {
   const postCards = query ? await fetchFilteredPosts(query) : await fetchPosts();
 
+  // 并行查询每个作者的昵称，避免在客户端组件中调用服务端函数
+  const postsWithNickname = postCards
+    ? await Promise.all(
+        postCards.map(async (post) => ({
+          ...post,
+          authorNickname: post.authorUsername ? await getNickname(post.authorUsername) : post.authorUsername,
+        }))
+      )
+    : [];
+
   // 将帖子按顺序分配到最短的列，实现瀑布流效果，（后期需要按照帖子实际的高度来进行排列）
   const columns: PostCardProps[][] = [[], [], []];
-  postCards?.forEach((post) => {
+  postsWithNickname?.forEach((post) => {
     // 每次都找到最短的那一列
     let minIdx = 0;
     for (let i = 0; i < 3; i++) {

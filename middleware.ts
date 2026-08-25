@@ -39,7 +39,6 @@ export async function middleware(req: NextRequest) {
 
   // 3. 获取并验证 token
   const token = req.cookies.get(TOKEN_NAME)?.value;
-  console.log(token)
 
   if (!token) {
     // 没有 token，重定向到登录页，并带上 callbackUrl

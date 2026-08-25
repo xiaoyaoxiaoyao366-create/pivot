@@ -28,7 +28,7 @@ export default function CreateForm() {
       } else {
         setMessage(result.message);
       }
-    } catch (error) {
+    } catch {
       setMessage('提交失败，请重试');
     } finally {
       setIsPending(false);

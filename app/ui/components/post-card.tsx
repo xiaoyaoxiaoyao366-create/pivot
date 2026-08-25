@@ -1,12 +1,12 @@
 "use client";
 
 import Image from "next/image";
-
 export interface PostCardProps {
   postId: number;
   title: string;
-  authorQQNumber: number;
+  authorUsername: string;
   authorNickname: string;
+  authorQQNumber: number;
   content: string | null;
   postType: string | null;
   viewCount: number;
@@ -23,6 +23,7 @@ export default function PostCard({
   postId,
   title,
   authorQQNumber,
+  authorUsername,
   authorNickname,
   content,
   postType,
@@ -35,14 +36,6 @@ export default function PostCard({
   imgsUrl,
   createTime
 }: PostCardProps) {
-  // const [liked, setLiked] = useState(initialLiked);
-  // const [favorited, setFavorited] = useState(initialFavorited);
-  // const [likeCount, setLikeCount] = useState(initialLikes);
-
-  // const handleLike = () => {
-  //   setLiked(!liked);
-  //   setLikeCount((prev) => (liked ? prev - 1 : prev + 1));
-  // };
 
   return (
     <article className="group rounded-2xl bg-white p-5 shadow-sm transition-all duration-200 ease-out  hover:shadow-md">
@@ -59,7 +52,8 @@ export default function PostCard({
           <div className="text-sm font-semibold text-[var(--color-brand-blue)]">{title}</div>
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-brand-blue)]">
             <span>{authorNickname}</span>
-            <span className="text-xs font-normal text-slate-400">QQ:{authorQQNumber}</span>
+            {authorQQNumber ?
+              <span className="text-xs font-normal text-slate-400">QQ:{authorQQNumber}</span> : ''}
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <span>{createTime.toLocaleString()}</span>

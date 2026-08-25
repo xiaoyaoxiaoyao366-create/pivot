@@ -49,7 +49,6 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
       message: '内容至少需要5个字符',
     };
   }
-  console.log('ok')
 
 
   // 使用Date()来获取当前日期

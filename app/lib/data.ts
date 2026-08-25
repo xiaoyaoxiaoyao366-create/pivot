@@ -5,7 +5,7 @@ interface PostCardPropsDB {
   postId: number;
   title: string;
   authorQQNumber: number;
-  authorNickname: string;
+  authorUsername: string;
   content: string | null;
   postType: string | null;
   viewCount: number;
@@ -25,6 +25,36 @@ interface Developer {
   University: string;
   School: string
 }
+// 获取用户信息的接口
+interface User {
+  user_qq_number: string | null
+  username: string
+  sno: number | null
+  nickname: string
+  avatar: string | null
+  phone: string | null
+  user_group: string
+  create_time: Date
+}
+// 使用username来获取用户信息的函数
+export async function getUserInfo(username: string): Promise<User> {
+  try {
+    const [result] = await pool.query(
+      "SELECT user_qq_number,sno,nickname,avatar,phone,user_group,create_time from users where username = ? limit 1",
+      [username]
+    );
+    const users = result as User[]
+    const user = users[0]
+    return user;
+  } catch (error) {
+    console.error('数据库错误：', error);
+    throw new Error('无法获取用户信息！');
+  }
+}
+export async function getNickname(username: string): Promise<string> {
+  const user = await getUserInfo(username);
+  return user.nickname;
+}
 // 从数据库获取开发人员的函数
 export async function getDeveloperInfo() {
   const [rows] = await pool.query(
@@ -43,7 +73,7 @@ export async function fetchPosts(): Promise<PostCardPropsDB[] | null> {
         post_id as postId,
         title as title,
         author_qq_number as authorQQNumber,
-        author_nickname as authorNickname,
+        author_username as authorUsername,
         content,
         post_type as postType,
         view_count as viewCount,
@@ -75,7 +105,7 @@ export async function fetchFilteredPosts(
         post_id as postId,
         title as title,
         author_qq_number as authorQQNumber,
-        author_nickname as authorNickname,
+        author_username as authorUsername,
         content,
         post_type as postType,
         view_count as viewCount,
