@@ -7,6 +7,8 @@ import bcrypt from 'bcryptjs'
 
 import { createToken, setSessionCookie } from '@/auth'
 import { redirect } from 'next/navigation'
+import { ResultSetHeader } from 'mysql2'
+import { UsersIcon } from "@heroicons/react/16/solid";
 
 // 从数据库获取帖子的属性的接口
 export interface PostCardPropsDB {
@@ -45,6 +47,7 @@ interface UserDB {
   user_group: string
   create_time: Date
 }
+
 // 从数据库获取开发人员的函数
 export async function getDeveloperInfo() {
   const [rows] = await pool.query(
@@ -121,6 +124,67 @@ export async function handleUpdateDatabase() {
   }
 }
 
+// 账号注册函数
+export async function register(
+  _prevState: string | undefined,
+  formData: FormData,
+) {
+  const username = formData.get('username') as string;
+  const firstPassword = formData.get('firstPassword') as string;
+  const secondPassword = formData.get('secondPassword') as string;
+
+  // 读取登录后要跳转的地址，如果没有就为mainpage
+  const redirectTo = formData.get('redirectTo') as string || '/mainpage'
+  try {
+    // 1.查看用户名或者用户密码是否为空
+    if (!username || !firstPassword) {
+      return "用户名或密码不合法！"
+    }
+    // 2.先查用户
+    const [rows] = await pool.query(
+      "SELECT * FROM users WHERE username = ? LIMIT 1",
+      [username]
+    );
+    const users = rows as UserDB[]
+    // 3.如果用户已经注册，就返回
+    if (users.length === 1) {
+      return '账号已注册！'
+    }
+
+    // 4.比对两次密码是不是相同
+    if (firstPassword != secondPassword) {
+      return "两次输入的密码不同！"
+    }
+    const create_time = new Date()
+    // 5.密码加密
+    const passwordDB = await bcrypt.hash(firstPassword, 10)
+
+    // 6.创建用户
+    const [result] = await pool.query(
+      "INSERT INTO users (username, password, user_group, create_time) VALUES (?, ?, 'normal', ?)",
+      [username, passwordDB, create_time]
+    );
+
+    const insertResult = result as ResultSetHeader
+    // 7.加载Token
+    if (insertResult.affectedRows === 1) {
+      const token = await createToken({ username });
+      await setSessionCookie(token);
+    }
+
+    // 8.回到之前的页面
+    redirect(redirectTo)
+    // 处理错误
+  } catch (error) {
+    if (error instanceof Error && error.message === 'NEXT_REDIRECT') {
+      throw error;
+    }
+    // 打印错误日志
+    console.log('注册错误', error);
+    return '注册失败，请稍后再试';
+  }
+}
+
 // 账号登录函数
 export async function login(
   // 先前的状态，这里没用
@@ -139,12 +203,12 @@ export async function login(
       [username]
     );
     const users = rows as UserDB[]
-    console.log(users)
     if (users.length === 0) {
       return "用户不存在！"
     }
-    // 2.比对密码（后期需要换成bcrypt）
-    if (password != users[0].password) {
+    // 2.比对密码（后期需要换成全部bcrypt）
+    const bcryptIsValid = await bcrypt.compare(password, users[0].password)
+    if (password != users[0].password && !bcryptIsValid) {
       return "账号或密码错误！"
     }
     // 3.创建JWT

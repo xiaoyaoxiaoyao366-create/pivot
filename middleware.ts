@@ -17,7 +17,7 @@ export async function middleware(req: NextRequest) {
   // 1. 检查是否是公开路径
   if (PUBLIC_PATHS.some(path => pathname.startsWith(path))) {
     // 如果用户在已经有token的情况下还要访问login，就把他放到mainpage
-    if (pathname === '/login' || pathname.startsWith('/login')) {
+    if (pathname.startsWith('/login') || pathname.startsWith('/register')) {
       const token = req.cookies.get(TOKEN_NAME)?.value;
       if (token) {
         try {
