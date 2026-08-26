@@ -230,8 +230,35 @@ export async function logout(): Promise<void> {
   await clearSessionCookie();
   redirect('/')
 }
-
-
+export async function createPostComment(
+  _prevState: string | undefined,
+  formData: FormData,
+): Promise<string> {
+  try {
+    const content = formData.get('content') as string;
+    // FormData 里所有字段都是字符串（或 File），需要显式转成数字
+    const postId = Number(formData.get('postId'));
+    const username = await getCurrentUsername();
+    console.log(postId)
+    const [result] = await pool.query(
+      "INSERT INTO post_comments (post_id, content, comment_username) VALUES (?, ?, ?)",
+      [postId, content, username]
+    )
+    const insertResult = result as ResultSetHeader
+    if (insertResult.affectedRows === 1) {
+      return "评论成功"
+    }
+    return "评论失败"
+  } catch (error) {
+    if (error instanceof Error && error.message === 'NEXT_REDIRECT') {
+      throw error;
+    }
+    // 打印错误日志
+    console.log('发布评论错误', error);
+    return '发布评论失败，请稍后再试';
+  }
+}
+// 点赞函数
 export async function handlePressPraise(postId: number, isPraised: boolean) {
   try {
     // isPraised 为 true 表示之前已点赞，本次是取消点赞（-1），反之 +1

@@ -111,7 +111,7 @@ export default function CreateForm() {
         </Link>
         <Button
           aria-disabled={isPending}
-          className="min-w-24 transition-all hover:shadow-lg hover:shadow-[#936dff]/25 active:scale-[0.98]"
+          className="transition-all hover:shadow-lg hover:shadow-[#936dff]/25 active:scale-[0.98]"
         >
           {isPending ? '发布中...' : '发布'}
         </Button>

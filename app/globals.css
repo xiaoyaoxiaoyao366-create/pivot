@@ -87,7 +87,7 @@ body {
 }
 
 .animate-ripple-fast-back {
-  animation: ripple-contract 0.6s ease-in forwards;
+  animation: ripple-contract 0.4s ease-in forwards;
 }
 
 /* Hallmark · macrostructure: Side-Rail · tone: modern-minimal · anchor hue: blue */

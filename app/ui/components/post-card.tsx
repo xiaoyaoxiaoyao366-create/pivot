@@ -1,17 +1,11 @@
 "use client";
 
 import { handlePressPraise } from '@/app/lib/actions'
+import { fetchPostComments } from '@/app/lib/data'
 import { formatPostTime, displayCount, toDate } from '@/app/lib/utils'
 import { useState, useRef, useEffect } from 'react'
-
-// 评论数据接口（暂由前端占位，后续由服务端 fetchComments 返回后通过 props 注入）
-export interface PostComment {
-  id: number;
-  username: string;
-  nickname: string;
-  content: string;
-  createTime: Date | string;
-}
+import { useRouter, useSearchParams } from 'next/navigation'
+import PostModal, { type PostComment } from '@/app/ui/components/post-modal'
 
 export interface PostCardProps {
   postId: number;
@@ -29,8 +23,7 @@ export interface PostCardProps {
   isAnonymous: number;
   imgsUrl: string | null;
   createTime: Date | string;
-  // 接收评论的接口：评论数据
-  comments?: PostComment[];
+  openPostId?: number | null;
 }
 
 export default function PostCard({
@@ -46,7 +39,7 @@ export default function PostCard({
   shareCount,
   isAnonymous,
   createTime,
-  comments = [],
+  openPostId,
 }: PostCardProps) {
   // —— 点赞相关状态 ——
   const [isPraised, setIsPraised] = useState(false);
@@ -68,6 +61,9 @@ export default function PostCard({
     handlePressPraise(postId, isPraised);
   };
 
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
   // —— 评论翻牌相关状态 ——
   // 面板是否挂载到 DOM（用于启用退出动画：先过渡再卸载）
   const [modalMounted, setModalMounted] = useState(false);
@@ -77,21 +73,59 @@ export default function PostCard({
   const [showFront, setShowFront] = useState(false);
   // 延迟卸载的定时器，避免快速开关时面板被误卸载
   const unmountTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 从后端拉取的评论列表
+  const [comments, setComments] = useState<PostComment[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
 
-  const openComments = () => {
-    setShowFront(false); // 默认展开到背面（评论）
+  const loadComments = async () => {
+    setCommentsLoading(true);
+    try {
+      const list = await fetchPostComments(postId);
+      setComments(list);
+    } catch (error) {
+      console.error('加载评论失败', error);
+    } finally {
+      setCommentsLoading(false);
+    }
+  };
+
+  const buildQueryString = (nextPostId: number | null) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextPostId === null) {
+      params.delete('postId');
+    } else {
+      params.set('postId', String(nextPostId));
+    }
+    const queryString = params.toString();
+    return queryString ? `?${queryString}` : '';
+  };
+
+  // 仅控制 modal 内部状态，不操作 URL
+  const mountModal = () => {
+    setShowFront(false);
     if (unmountTimer.current) clearTimeout(unmountTimer.current);
     setModalMounted(true);
-    // 先让面板以初始态（透明/缩小）挂载，下一帧再切到可见态，触发进入动画
     requestAnimationFrame(() => {
       requestAnimationFrame(() => setModalVisible(true));
     });
+    loadComments();
   };
-  const closeComments = () => {
+
+  const unmountModal = () => {
     setModalVisible(false);
-    // 等过渡动画（300ms）结束再卸载，触发退出动画
     unmountTimer.current = setTimeout(() => setModalMounted(false), 300);
   };
+
+  const openComments = () => {
+    mountModal();
+    router.push(`/mainpage/campuswall${buildQueryString(postId)}`, { scroll: false });
+  };
+
+  const closeComments = () => {
+    unmountModal();
+    router.push(`/mainpage/campuswall${buildQueryString(null)}`, { scroll: false });
+  };
+
   const flipToFront = () => setShowFront(true);
   const flipToBack = () => setShowFront(false);
 
@@ -108,6 +142,18 @@ export default function PostCard({
       document.body.style.overflow = '';
     };
   }, [modalMounted]);
+
+  // URL 中存在 postId 且匹配当前卡片时自动展开，不匹配时关闭
+  useEffect(() => {
+    if (openPostId === postId && !modalMounted) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      mountModal();
+    }
+    if (openPostId !== postId && modalMounted) {
+      unmountModal();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openPostId, postId]);
 
   const anonymous = Boolean(isAnonymous);
   const displayName = anonymous ? "匿名用户" : authorNickname || "未知用户";
@@ -245,123 +291,20 @@ export default function PostCard({
       </article>
 
       {/* —— 展开后的居中翻牌面板 —— */}
-      {
-        modalMounted &&
-        <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-300 ${modalVisible ? 'opacity-100' : 'opacity-0'}`}>
-          {/* 背景模糊遮罩，点击关闭 */}
-          <div
-            className={`absolute inset-0 bg-black/40`}
-            onClick={closeComments}
-            aria-hidden
-          />
-
-          {/* 3D 翻转容器 */}
-          <div className={`relative w-full max-w-lg [perspective:1200px] transition-transform duration-300 ${modalVisible ? 'scale-100' : 'scale-90'}`}>
-            <div
-              className="relative w-full transition-transform duration-500 [transform-style:preserve-3d]"
-              style={{ transform: `rotateX(${showFront ? 0 : 180}deg)` }}
-            >
-              {/* 正面：原帖内容 */}
-              <div className="relative overflow-hidden rounded-2xl bg-white p-5 shadow-2xl [backface-visibility:hidden]">
-                <button
-                  type="button"
-                  onClick={closeComments}
-                  aria-label="关闭"
-                  className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
-                >
-                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-
-                {renderPostBody()}
-
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                  <p className="text-xs text-slate-400">原帖内容</p>
-                  <button
-                    type="button"
-                    onClick={flipToBack}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-[var(--color-brand-blue)] transition-colors hover:bg-sky-50 cursor-pointer"
-                  >
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 15l-7-6-7 6" />
-                    </svg>
-                    查看评论
-                  </button>
-                </div>
-              </div>
-
-              {/* 背面：评论区 */}
-              <div className="absolute inset-0 flex flex-col overflow-hidden rounded-2xl bg-white p-5 shadow-2xl [backface-visibility:hidden] [transform:rotateX(180deg)]">
-                <button
-                  type="button"
-                  onClick={closeComments}
-                  aria-label="关闭"
-                  className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
-                >
-                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-
-                <div className="mb-3 flex items-center justify-between pr-8">
-                  <h3 className="text-base font-semibold text-[var(--color-navy-deep)]">
-                    评论 {commentCount > 0 ? displayCount(commentCount) : ''}
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={flipToFront}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-[var(--color-brand-blue)] transition-colors hover:bg-sky-50 cursor-pointer"
-                  >
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 9l7 6 7-6" />
-                    </svg>
-                    向上翻看原帖
-                  </button>
-                </div>
-
-                {/* 评论列表 */}
-                <div className="min-h-0 flex-1 overflow-y-auto">
-                  {comments.length > 0 ? (
-                    <ul className="space-y-3">
-                      {comments.map((c) => (
-                        <li key={c.id} className="rounded-xl bg-slate-50 p-3">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-[var(--color-charcoal)]">
-                              {c.nickname || c.username}
-                            </span>
-                            <span className="text-xs text-slate-400">
-                              {formatPostTime(c.createTime)}
-                            </span>
-                          </div>
-                          <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{c.content}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <div className="flex h-full flex-col items-center justify-center gap-2 py-10 text-center">
-                      <svg className="h-10 w-10 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.76 9.76 0 01-2.555-.337L3 21l1.395-3.72C3.512 16.042 3 14.574 3 13.125 3 8.569 7.03 4.875 12 4.875S21 8.569 21 13.125z" />
-                      </svg>
-                      <p className="text-sm text-slate-400">暂无评论，快来抢沙发</p>
-                    </div>
-                  )}
-                </div>
-
-                {/* 评论输入占位（暂未接入后端） */}
-                <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
-                  <input
-                    type="text"
-                    placeholder="评论功能开发中..."
-                    disabled
-                    className="h-10 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-400"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      }
+      {modalMounted && (
+        <PostModal
+          postId={postId}
+          visible={modalVisible}
+          onClose={closeComments}
+          showFront={showFront}
+          onFlipToBack={flipToBack}
+          onFlipToFront={flipToFront}
+          commentCount={commentCount}
+          comments={comments}
+          loading={commentsLoading}
+          renderPostBody={renderPostBody}
+        />
+      )}
     </>
   );
 }

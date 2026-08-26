@@ -4,11 +4,12 @@ import Link from 'next/link'
 
 export default async function CampusWall(
   { searchParams }: {
-    searchParams?: Promise<{ query?: string }>;
+    searchParams?: Promise<{ query?: string; postId?: string }>;
   }
 ) {
   const params = await searchParams;
   const query = params?.query || "";
+  const openPostId = params?.postId ? Number(params.postId) : null;
 
   return (
     <div className="p-4">
@@ -28,7 +29,7 @@ export default async function CampusWall(
         </div>
 
         {/* 帖子列表 */}
-        <Table query={query} />
+        <Table query={query} openPostId={openPostId} />
       </div>
     </div>
   )

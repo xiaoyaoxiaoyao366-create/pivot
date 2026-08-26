@@ -3,8 +3,10 @@ import { fetchPosts, fetchFilteredPosts, getNickname } from "@/app/lib/data";
 
 export default async function Table({
   query,
+  openPostId,
 }: {
   query: string;
+  openPostId: number | null;
 }
 ) {
   const postCards = query ? await fetchFilteredPosts(query) : await fetchPosts();
@@ -40,7 +42,7 @@ export default async function Table({
       {columns.map((col, colIndex) => (
         <div key={colIndex} className="flex-1 flex flex-col gap-4">
           {col.map((postCard) => (
-            <PostCard key={postCard.postId} {...postCard} />
+            <PostCard key={postCard.postId} {...postCard} openPostId={openPostId} />
           ))}
         </div>
       ))}

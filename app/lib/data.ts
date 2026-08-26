@@ -1,6 +1,15 @@
 'use server'
 import pool from "@/app/lib/db";
 import { getCurrentUser } from '@/auth'
+// 从数据库获取帖子的接口
+export interface PostCommentDB {
+  postId: number;
+  commentId: number;
+  username: string;
+  nickname: string;
+  content: string;
+  createTime: Date;
+}
 // 从数据库获取帖子的属性的接口
 interface PostCardPropsDB {
   postId: number;
@@ -17,14 +26,6 @@ interface PostCardPropsDB {
   isAnonymous: number;
   imgsUrl: string | null;
   createTime: Date;
-}
-// 获取开发人员的接口
-interface Developer {
-  name: string;
-  age: number;
-  gender: string;
-  University: string;
-  School: string
 }
 // 获取用户信息的接口
 interface User {
@@ -61,15 +62,6 @@ export async function getCurrentUsername(): Promise<string | null> {
 export async function getNickname(username: string): Promise<string> {
   const user = await getUserInfo(username);
   return user.nickname;
-}
-// 从数据库获取开发人员的函数
-export async function getDeveloperInfo() {
-  const [rows] = await pool.query(
-    "SELECT name,age,gender,University,School from admin where id = 1 limit 1"
-  );
-  const Developers = rows as Developer[];
-  const Developer = Developers[0];
-  return Developer ? `${Developer.name} ${Developer.age}岁 ${Developer.gender} | ${Developer.University} | ${Developer.School}` : "未找到"
 }
 // 从数据库获取帖子的函数，返回帖子卡片的参数
 export async function fetchPosts(): Promise<PostCardPropsDB[] | null> {
@@ -140,5 +132,28 @@ export async function fetchFilteredPosts(
   } catch (error) {
     console.error('数据库错误：', error);
     throw new Error('无法获取帖子！');
+  }
+}
+
+export async function fetchPostComments(postId: number): Promise<PostCommentDB[]> {
+  try {
+    const [result] = await pool.query(
+      `SELECT
+        c.comment_id as commentId,
+        c.post_id as postId,
+        c.comment_username as username,
+        u.nickname as nickname,
+        c.content as content,
+        c.create_time as createTime
+      FROM post_comments c
+      LEFT JOIN users u ON u.username = c.comment_username
+      WHERE c.post_id = ?
+      ORDER BY c.create_time ASC
+      `, [postId]
+    )
+    return result as PostCommentDB[]
+  } catch (error) {
+    console.error('数据库错误：', error);
+    throw new Error('无法获取评论！');
   }
 }
