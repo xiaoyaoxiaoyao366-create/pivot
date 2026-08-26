@@ -69,5 +69,26 @@ body {
   animation: ripple-expand 1.2s ease-out forwards;
 }
 
+.animate-ripple-fast {
+  animation: ripple-expand 0.6s ease-out forwards;
+}
+
+/* 取消点赞：光圈向内收缩 */
+@keyframes ripple-contract {
+  0% {
+    transform: scale(50);
+    opacity: 0;
+  }
+
+  100% {
+    transform: scale(0);
+    opacity: 0.1;
+  }
+}
+
+.animate-ripple-fast-back {
+  animation: ripple-contract 0.6s ease-in forwards;
+}
+
 /* Hallmark · macrostructure: Side-Rail · tone: modern-minimal · anchor hue: blue */
 /* Genre: modern-minimal · Nav: N3 Side-Rail · Theme: custom (brand system) */

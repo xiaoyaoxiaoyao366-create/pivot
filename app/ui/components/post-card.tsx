@@ -19,7 +19,7 @@ export interface PostCardProps {
 }
 import { handlePressPraise } from '@/app/lib/actions'
 import { formatPostTime, displayCount, toDate } from '@/app/lib/utils'
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 
 export default function PostCard({
   postId,
@@ -37,11 +37,23 @@ export default function PostCard({
 }: PostCardProps) {
   const [isPraised, setIsPraised] = useState(false);
   const [localPraiseCount, setLocalPraiseCount] = useState(praiseCount);
+  const [ripple, setRipple] = useState<{ x: number; y: number; id: number } | null>(null);
+  const praiseBtnRef = useRef<HTMLButtonElement>(null);
+  const rippleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleTogglePraise = () => {
+  const handleTogglePraise = (e: React.MouseEvent<HTMLButtonElement>) => {
+    // 计算光标相对于按钮的位置，作为涟漪扩散的起点
+    const rect = praiseBtnRef.current?.getBoundingClientRect();
+    if (rect) {
+      // 清除上一次涟漪的定时器，避免快速连点时新涟漪被提前清除
+      if (rippleTimer.current) clearTimeout(rippleTimer.current);
+      // id 保证每次点击都是新元素，动画能重新播放
+      setRipple({ x: e.clientX - rect.left, y: e.clientY - rect.top, id: Date.now() });
+      rippleTimer.current = setTimeout(() => setRipple(null), 600);
+    }
     setIsPraised((prev) => !prev);
     setLocalPraiseCount((prev) => (isPraised ? prev - 1 : prev + 1));
-    handlePressPraise(postId);
+    handlePressPraise(postId, isPraised);
   };
 
   const anonymous = Boolean(isAnonymous);
@@ -111,10 +123,27 @@ export default function PostCard({
           <span>{displayCount(viewCount)}</span>
         </span>
         <button
+          ref={praiseBtnRef}
           type="button"
-          className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-[var(--color-lavender-light)] hover:text-[var(--color-brand-purple)] cursor-pointer"
+          className="relative inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-[var(--color-lavender-light)] hover:text-[var(--color-brand-purple)] cursor-pointer"
           onClick={handleTogglePraise}
         >
+          {/* 点赞涟漪：点赞时向外扩散，取消点赞时向内收缩 */}
+          {ripple && (
+            <span
+              key={ripple.id}
+              className={`pointer-events-none absolute rounded-full bg-[var(--color-brand-purple)] ${isPraised ? 'animate-ripple-fast' : 'animate-ripple-fast-back'}`}
+              style={{
+                left: ripple.x,
+                top: ripple.y,
+                width: 8,
+                height: 8,
+                marginLeft: -4,
+                marginTop: -4,
+              }}
+              aria-hidden
+            />
+          )}
           <svg className="h-4 w-4" fill={isPraised ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
           </svg>

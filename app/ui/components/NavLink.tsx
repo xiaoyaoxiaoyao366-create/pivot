@@ -28,7 +28,7 @@ export default function NavLink({ item, isActive }: { item: NavItem; isActive: b
     setRipples((prev) => [...prev, { x, y, id }]);
     setTimeout(() => {
       setRipples((prev) => prev.filter((r) => r.id !== id));
-    }, 1300);
+    }, 1200);
   }, []);
 
   const Icon = item.icon;

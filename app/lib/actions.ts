@@ -232,24 +232,24 @@ export async function logout(): Promise<void> {
 }
 
 
-export async function handlePressPraise(postId: number) {
+export async function handlePressPraise(postId: number, isPraised: boolean) {
   try {
+    // isPraised 为 true 表示之前已点赞，本次是取消点赞（-1），反之 +1
+    const delta = isPraised ? -1 : 1;
     const [result] = await pool.query(
       `
       UPDATE post_cards
-      SET praise_count = praise_count + 1
+      SET praise_count = praise_count + ?
       WHERE post_id = ?
     `,
-      [postId]
+      [delta, postId]
     );
     const updateResult = result as ResultSetHeader
     if (updateResult.affectedRows === 1) {
-      return '点赞成功';
+      return '点赞操作成功';
     }
+    return '点赞操作失败';
   } catch (error) {
-    if (error instanceof Error && error.message === 'NEXT_REDIRECT') {
-      throw error;
-    }
     // 打印错误日志
     console.log('点赞错误', error);
     return '无法点赞，请稍后再试';
