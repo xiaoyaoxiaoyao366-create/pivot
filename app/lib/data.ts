@@ -134,7 +134,7 @@ export async function fetchFilteredPosts(
     throw new Error('无法获取帖子！');
   }
 }
-
+// 从数据库获取帖子
 export async function fetchPostComments(postId: number): Promise<PostCommentDB[]> {
   try {
     const [result] = await pool.query(

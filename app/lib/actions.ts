@@ -230,6 +230,7 @@ export async function logout(): Promise<void> {
   await clearSessionCookie();
   redirect('/')
 }
+// 创建帖子的评论
 export async function createPostComment(
   _prevState: string | undefined,
   formData: FormData,
@@ -240,12 +241,17 @@ export async function createPostComment(
     const postId = Number(formData.get('postId'));
     const username = await getCurrentUsername();
     console.log(postId)
-    const [result] = await pool.query(
+    const [result1] = await pool.query(
       "INSERT INTO post_comments (post_id, content, comment_username) VALUES (?, ?, ?)",
       [postId, content, username]
     )
-    const insertResult = result as ResultSetHeader
-    if (insertResult.affectedRows === 1) {
+    const [result2] = await pool.query(
+      "UPDATE post_cards SET comment_count = comment_count + 1 WHERE post_id = ?",
+      [postId]
+    )
+    const insertResult1 = result1 as ResultSetHeader
+    const updateResult2 = result2 as ResultSetHeader
+    if (insertResult1.affectedRows === 1 && updateResult2.affectedRows === 1) {
       return "评论成功"
     }
     return "评论失败"
