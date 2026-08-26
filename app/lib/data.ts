@@ -102,30 +102,32 @@ export async function fetchFilteredPosts(
     const [rows] = await pool.query(
       `
       SELECT
-        post_id as postId,
-        title as title,
-        author_qq_number as authorQQNumber,
-        author_username as authorUsername,
-        content,
-        post_type as postType,
-        view_count as viewCount,
-        praise_count as praiseCount,
-        comment_count as commentCount,
-        share_count as shareCount,
-        is_deleted as isDeleted,
-        is_anonymous as isAnonymous,
-        imgs_url as imgsUrl,
-        create_time as createTime
-      FROM post_cards
+        p.post_id as postId,
+        p.title as title,
+        p.author_qq_number as authorQQNumber,
+        p.author_username as authorUsername,
+        p.content,
+        p.post_type as postType,
+        p.view_count as viewCount,
+        p.praise_count as praiseCount,
+        p.comment_count as commentCount,
+        p.share_count as shareCount,
+        p.is_deleted as isDeleted,
+        p.is_anonymous as isAnonymous,
+        p.imgs_url as imgsUrl,
+        p.create_time as createTime
+      FROM post_cards p
+      LEFT JOIN users u ON u.username = p.author_username
       WHERE
-        post_id LIKE ? OR
-        author_qq_number LIKE ? OR
-        author_nickname LIKE ? OR
-        content LIKE ? OR
-        post_type LIKE ?
-      ORDER BY create_time DESC
+        p.title LIKE ? OR
+        p.author_username LIKE ? OR
+        u.nickname LIKE ? OR
+        p.author_qq_number LIKE ? OR
+        p.content LIKE ? OR
+        p.post_type LIKE ?
+      ORDER BY p.create_time DESC
       `,
-      [`%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`]
+      [`%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`]
     )
     return rows as PostCardPropsDB[];
   } catch (error) {

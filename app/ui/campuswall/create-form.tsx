@@ -87,6 +87,19 @@ export default function CreateForm() {
             maxLength={2000}
           />
         </div>
+        {/* 错误提示 */}
+        <div
+          className="flex min-h-[20px] items-center gap-1.5"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {message && (
+            <>
+              <ExclamationCircleIcon className="h-4 w-4 shrink-0 text-red-500" />
+              <p className="text-sm text-red-500">{message}</p>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="flex justify-end gap-4">
@@ -104,19 +117,7 @@ export default function CreateForm() {
         </Button>
       </div>
 
-      {/* 错误提示 */}
-      <div
-        className="flex min-h-[20px] items-center gap-1.5"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {message && (
-          <>
-            <ExclamationCircleIcon className="h-4 w-4 shrink-0 text-red-500" />
-            <p className="text-sm text-red-500">{message}</p>
-          </>
-        )}
-      </div>
+
     </form>
   );
 }

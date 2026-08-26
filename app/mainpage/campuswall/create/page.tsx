@@ -7,7 +7,6 @@ export const metadata: Metadata = {
 export default async function Page() {
   return (
     <>
-      <h1>Create Post</h1>
       <main>
         <CreateForm />
       </main>
