@@ -1,5 +1,6 @@
 'use server'
 import pool from "@/app/lib/db";
+import { getCurrentUser } from '@/auth'
 // 从数据库获取帖子的属性的接口
 interface PostCardPropsDB {
   postId: number;
@@ -51,6 +52,12 @@ export async function getUserInfo(username: string): Promise<User> {
     throw new Error('无法获取用户信息！');
   }
 }
+// 获取当前账号的函数，直接返回用户名
+export async function getCurrentUsername(): Promise<string | null> {
+  const user = await getCurrentUser();
+  return user?.username || null;
+}
+// 获取用户昵称
 export async function getNickname(username: string): Promise<string> {
   const user = await getUserInfo(username);
   return user.nickname;

@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useState, useEffect, } from "react";
-import { getCurrentUsername } from '@/app/lib/actions'
+import { getCurrentUsername } from '@/app/lib/data'
 import PivotLogo from "@/app/ui/pivot-logo";
 import { logout } from "@/app/lib/actions";
 import {

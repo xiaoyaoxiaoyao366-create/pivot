@@ -5,10 +5,10 @@ import path from 'path';
 import dayjs from 'dayjs';
 import bcrypt from 'bcryptjs'
 
-import { createToken, setSessionCookie, getCurrentUser } from '@/auth'
+import { createToken, setSessionCookie } from '@/auth'
+import { getCurrentUsername } from '@/app/lib/data'
 import { redirect } from 'next/navigation'
 import { ResultSetHeader } from 'mysql2'
-import { revalidatePath } from 'next/cache';
 
 // 获取用户的接口
 interface UserDB {
@@ -23,12 +23,12 @@ interface UserDB {
   user_group: string
   create_time: Date
 }
-
 // 定义返回类型
 type ActionResult = {
   message: string;
   success: boolean;
 };
+
 // 发帖函数
 export async function createPost(formData: FormData): Promise<ActionResult> {
   // 1. 获取
@@ -119,11 +119,8 @@ export async function handleUpdateDatabase() {
     throw new Error('无法更新！');
   }
 }
-// 获取当前账号的函数，直接返回用户名
-export async function getCurrentUsername(): Promise<string | null> {
-  const user = await getCurrentUser();
-  return user?.username || null;
-}
+
+// 用于账号注册、登录和登出
 // 账号注册函数
 export async function register(
   _prevState: string | undefined,
@@ -232,4 +229,29 @@ export async function logout(): Promise<void> {
   const { clearSessionCookie } = await import('@/auth');
   await clearSessionCookie();
   redirect('/')
+}
+
+
+export async function handlePressPraise(postId: number) {
+  try {
+    const [result] = await pool.query(
+      `
+      UPDATE post_cards
+      SET praise_count = praise_count + 1
+      WHERE post_id = ?
+    `,
+      [postId]
+    );
+    const updateResult = result as ResultSetHeader
+    if (updateResult.affectedRows === 1) {
+      return '点赞成功';
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message === 'NEXT_REDIRECT') {
+      throw error;
+    }
+    // 打印错误日志
+    console.log('点赞错误', error);
+    return '无法点赞，请稍后再试';
+  }
 }
