@@ -27,7 +27,7 @@ export default function ShareButton({
     const url = `${window.location.origin}/mainpage/campuswall?postId=${postId}`;
     try {
       await navigator.clipboard.writeText(url);
-      flashToast('已复制链接');
+      flashToast('链接已复制到剪切板');
       setLocalShareCount((prev) => prev + 1);
       void sharePost(postId);
     } catch {

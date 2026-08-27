@@ -66,7 +66,7 @@ export default function PostBody({
           type="button"
           onClick={handleCopyQQ}
           title="点击复制 QQ 号"
-          className="truncate text-xs text-slate-400 transition-colors hover:text-[var(--color-brand-purple)] cursor-pointer"
+          className="truncate text-xs text-slate-400 transition-colors hover:text-[var(--color-brand-purple)] cursor-pointer hover:bg-lavender-light py-1 px-1 rounded-md"
         >
           QQ {authorQQNumber}
         </button>

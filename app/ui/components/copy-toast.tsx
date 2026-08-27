@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 export const TOAST_DURATION_MS = 2000;
+export const TOAST_EXIT_MS = 200;
 const TYPEWRITER_CHAR_MS = 45;
 
 export function useCopyToast(durationMs = TOAST_DURATION_MS) {
@@ -62,9 +63,29 @@ interface CopyToastProps {
 }
 
 export function CopyToast({ message, mounted }: CopyToastProps) {
-  const { displayed, done } = useTypewriter(message);
+  const [visible, setVisible] = useState<{ text: string; exiting: boolean } | null>(null);
+  const { displayed, done } = useTypewriter(visible?.text ?? null);
 
-  if (!mounted || !message) return null;
+  useEffect(() => {
+    if (message) {
+      setVisible({ text: message, exiting: false });
+      return;
+    }
+
+    setVisible((prev) => {
+      if (!prev || prev.exiting) return prev;
+      return { ...prev, exiting: true };
+    });
+  }, [message]);
+
+  useEffect(() => {
+    if (!visible?.exiting) return;
+
+    const timer = setTimeout(() => setVisible(null), TOAST_EXIT_MS);
+    return () => clearTimeout(timer);
+  }, [visible?.exiting, visible?.text]);
+
+  if (!mounted || !visible) return null;
 
   return createPortal(
     <div
@@ -72,7 +93,12 @@ export function CopyToast({ message, mounted }: CopyToastProps) {
       aria-live="polite"
       aria-atomic="true"
     >
-      <div className="flex flex-col items-center gap-2.5 rounded-xl bg-slate-900/90 px-5 py-4 shadow-lg">
+      <div
+        key={visible.text}
+        className={`flex flex-col items-center gap-2.5 rounded-xl bg-slate-900/90 px-5 py-4 shadow-lg ${
+          visible.exiting ? 'animate-toast-exit' : 'animate-toast-enter'
+        }`}
+      >
         <div
           className="animate-checkmark-pop flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/20"
           aria-hidden
@@ -83,7 +109,9 @@ export function CopyToast({ message, mounted }: CopyToastProps) {
         </div>
         <p className="min-h-5 text-sm font-medium text-white">
           {displayed}
-          {!done ? <span className="ml-0.5 inline-block w-0.5 animate-pulse bg-white/80">&nbsp;</span> : null}
+          {!done && !visible.exiting ? (
+            <span className="ml-0.5 inline-block w-0.5 animate-pulse bg-white/80">&nbsp;</span>
+          ) : null}
         </p>
       </div>
     </div>,
