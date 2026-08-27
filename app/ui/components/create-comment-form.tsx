@@ -1,27 +1,69 @@
+"use client";
+
 import { createPostComment } from '@/app/lib/actions'
-import { useActionState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { ExclamationCircleIcon } from '@heroicons/react/24/outline';
+import { getCurrentUser } from '@/auth'
+import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
 
-export default function CreatePostCommentForm({ postId }: { postId: number; }) {
+export default function CreatePostCommentForm({
+  postId,
+  onCommentPosted,
+}: {
+  postId: number;
+  onCommentPosted?: () => void;
+}) {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const callbackUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
 
-  const [errorMessage, formAction, isPending] = useActionState(
+  useEffect(() => {
+    getCurrentUser().then((user) => setIsLoggedIn(!!user));
+  }, []);
+
+  const [state, formAction, isPending] = useActionState(
     createPostComment,
     undefined,
   );
+  const onCommentPostedRef = useRef(onCommentPosted);
+  onCommentPostedRef.current = onCommentPosted;
+
+  useEffect(() => {
+    if (state?.success) {
+      formRef.current?.reset();
+      onCommentPostedRef.current?.();
+    }
+  }, [state]);
 
   return (
-    <form action={formAction} className="w-full space-y-2">
-      {/* 错误提示 */}
+    <form ref={formRef} action={formAction} className="w-full space-y-2">
       <div
         className="flex min-h-[20px] items-center gap-1.5"
         aria-live="polite"
         aria-atomic="true"
       >
-        {errorMessage && (
+        {state && !state.success && (
           <>
             <ExclamationCircleIcon className="h-4 w-4 shrink-0 text-red-500" />
-            <p className="text-sm text-red-500">{errorMessage}</p>
+            <p className="text-sm text-red-500">{state.message}</p>
           </>
+        )}
+        {state?.success && (
+          <p className="text-sm text-emerald-600">{state.message}</p>
+        )}
+        {!isLoggedIn && (
+          <p className="text-sm text-slate-500">
+            <Link
+              href={`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`}
+              className="font-medium text-[var(--color-brand-purple)] hover:underline"
+            >
+              登录
+            </Link>
+            后即可发表评论
+          </p>
         )}
       </div>
 
@@ -29,10 +71,11 @@ export default function CreatePostCommentForm({ postId }: { postId: number; }) {
         <input
           type="text"
           name="content"
-          placeholder="输入你的见解..."
+          placeholder={isLoggedIn ? "输入你的见解..." : "请先登录"}
           maxLength={500}
           autoComplete="off"
-          className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-600 outline-none transition-all placeholder:text-slate-400 focus:border-[var(--color-brand-purple)] focus:bg-white focus:ring-2 focus:ring-[var(--color-brand-purple)]/20"
+          disabled={!isLoggedIn}
+          className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-600 outline-none transition-all placeholder:text-slate-400 focus:border-[var(--color-brand-purple)] focus:bg-white focus:ring-2 focus:ring-[var(--color-brand-purple)]/20 disabled:cursor-not-allowed disabled:opacity-60"
         />
         <input
           type="hidden"
@@ -42,8 +85,8 @@ export default function CreatePostCommentForm({ postId }: { postId: number; }) {
         <button
           className="flex h-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand-purple)] px-5 text-sm font-medium text-white transition-all duration-200 hover:bg-[var(--color-brand-deep-purple)] hover:shadow-md hover:shadow-[var(--color-brand-purple)]/30 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           type="submit"
-          disabled={isPending}
-          aria-disabled={isPending}
+          disabled={isPending || !isLoggedIn}
+          aria-disabled={isPending || !isLoggedIn}
         >
           {isPending ? "发布中..." : "发布"}
         </button>

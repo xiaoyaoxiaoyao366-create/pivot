@@ -22,6 +22,7 @@ interface PostModalProps {
   comments: PostComment[];
   loading: boolean;
   renderPostBody: () => ReactNode;
+  onCommentPosted?: () => void;
 }
 
 export default function PostModal({
@@ -35,6 +36,7 @@ export default function PostModal({
   comments,
   loading,
   renderPostBody,
+  onCommentPosted,
 }: PostModalProps) {
   return (
     <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0'}`}>
@@ -142,9 +144,8 @@ export default function PostModal({
               )}
             </div>
 
-            {/* 评论输入占位（暂未接入后端） */}
             <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
-              <CreatePostCommentForm postId={postId} />
+              <CreatePostCommentForm postId={postId} onCommentPosted={onCommentPosted} />
             </div>
           </div>
         </div>

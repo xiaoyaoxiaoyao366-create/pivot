@@ -4,11 +4,7 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-// 获取当前账号的函数，直接返回用户名
-export async function getCurrentUsername(): Promise<string | null> {
-  const user = await getCurrentUser();
-  return user?.username || null;
-}
+
 const SECRET_KEY = new TextEncoder().encode(
   process.env.JWT_SECRET
 )
@@ -78,6 +74,11 @@ export async function getCurrentUser(): Promise<JWTPayload | null> {
   const token = cookieStore.get(TOKEN_NAME)?.value;
   if (!token) return null;
   return verifyToken(token)
+}
+// 获取当前账号的函数，直接返回用户名
+export async function getCurrentUsername(): Promise<string | null> {
+  const user = await getCurrentUser();
+  return user?.username || null;
 }
 // 需要登录，未登录就跳转到登录页或者传入的页面，已登录就返回用户信息
 export async function requireAuth(redirectTo?: string): Promise<JWTPayload> {

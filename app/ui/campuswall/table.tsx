@@ -1,5 +1,5 @@
 import PostCard, { PostCardProps } from "@/app/ui/components/post-card";
-import { fetchPosts, fetchFilteredPosts } from "@/app/lib/data";
+import { fetchPosts, fetchFilteredPosts } from "@/app/lib/dal";
 
 export default async function Table({
   query,

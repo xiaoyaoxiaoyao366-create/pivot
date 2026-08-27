@@ -1,11 +1,10 @@
-"use client";
+'use client';
 
-import { handlePressPraise } from '@/app/lib/actions'
-import { fetchPostComments } from '@/app/lib/data'
-import { formatPostTime, displayCount, toDate } from '@/app/lib/utils'
-import { useState, useRef, useEffect } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import PostModal, { type PostComment } from '@/app/ui/components/post-modal'
+import PostModal from '@/app/ui/components/post-modal';
+import PostBody from '@/app/ui/components/post-body';
+import PraiseButton from '@/app/ui/components/praise-button';
+import { usePostModal } from '@/app/hooks/use-post-modal';
+import { displayCount } from '@/app/lib/utils';
 
 export interface PostCardProps {
   postId: number;
@@ -29,8 +28,8 @@ export interface PostCardProps {
 export default function PostCard({
   postId,
   title,
-  authorQQNumber,
   authorNickname,
+  authorQQNumber,
   content,
   postType,
   viewCount,
@@ -41,173 +40,20 @@ export default function PostCard({
   createTime,
   openPostId,
 }: PostCardProps) {
-  // —— 点赞相关状态 ——
-  const [isPraised, setIsPraised] = useState(false);
-  const [localPraiseCount, setLocalPraiseCount] = useState(praiseCount);
-  const [ripple, setRipple] = useState<{ x: number; y: number; id: number } | null>(null);
-  const praiseBtnRef = useRef<HTMLButtonElement>(null);
-  const rippleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 弹窗状态机：挂载/可见性、正反面、评论加载、URL 同步全部收在 hook 内
+  const modal = usePostModal({ postId, initialCommentCount: commentCount, openPostId });
 
-  const handleTogglePraise = (e: React.MouseEvent<HTMLButtonElement>) => {
-    // 计算光标相对于按钮的位置，作为涟漪扩散的起点
-    const rect = praiseBtnRef.current?.getBoundingClientRect();
-    if (rect) {
-      if (rippleTimer.current) clearTimeout(rippleTimer.current);
-      setRipple({ x: e.clientX - rect.left, y: e.clientY - rect.top, id: Date.now() });
-      rippleTimer.current = setTimeout(() => setRipple(null), 600);
-    }
-    setIsPraised((prev) => !prev);
-    setLocalPraiseCount((prev) => (isPraised ? prev - 1 : prev + 1));
-    handlePressPraise(postId, isPraised);
-  };
-
-  const router = useRouter();
-  const searchParams = useSearchParams();
-
-  // —— 评论翻牌相关状态 ——
-  // 面板是否挂载到 DOM（用于启用退出动画：先过渡再卸载）
-  const [modalMounted, setModalMounted] = useState(false);
-  // 面板是否处于可见态（驱动进入/退出过渡）
-  const [modalVisible, setModalVisible] = useState(false);
-  // false = 背面（评论），true = 正面（原帖）
-  const [showFront, setShowFront] = useState(false);
-  // 延迟卸载的定时器，避免快速开关时面板被误卸载
-  const unmountTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // 从后端拉取的评论列表
-  const [comments, setComments] = useState<PostComment[]>([]);
-  const [commentsLoading, setCommentsLoading] = useState(false);
-
-  const loadComments = async () => {
-    setCommentsLoading(true);
-    try {
-      const list = await fetchPostComments(postId);
-      setComments(list);
-    } catch (error) {
-      console.error('加载评论失败', error);
-    } finally {
-      setCommentsLoading(false);
-    }
-  };
-
-  const buildQueryString = (nextPostId: number | null) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (nextPostId === null) {
-      params.delete('postId');
-    } else {
-      params.set('postId', String(nextPostId));
-    }
-    const queryString = params.toString();
-    return queryString ? `?${queryString}` : '';
-  };
-
-  // 仅控制 modal 内部状态，不操作 URL
-  const mountModal = () => {
-    setShowFront(false);
-    if (unmountTimer.current) clearTimeout(unmountTimer.current);
-    setModalMounted(true);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => setModalVisible(true));
-    });
-    loadComments();
-  };
-
-  const unmountModal = () => {
-    setModalVisible(false);
-    unmountTimer.current = setTimeout(() => setModalMounted(false), 300);
-  };
-
-  const openComments = () => {
-    mountModal();
-    router.push(`/mainpage/campuswall${buildQueryString(postId)}`, { scroll: false });
-  };
-
-  const closeComments = () => {
-    unmountModal();
-    router.push(`/mainpage/campuswall${buildQueryString(null)}`, { scroll: false });
-  };
-
-  const flipToFront = () => setShowFront(true);
-  const flipToBack = () => setShowFront(false);
-
-  // 打开时锁定页面滚动 + ESC 关闭
-  useEffect(() => {
-    if (!modalMounted) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeComments();
-    };
-    document.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [modalMounted]);
-
-  // URL 中存在 postId 且匹配当前卡片时自动展开，不匹配时关闭
-  useEffect(() => {
-    if (openPostId === postId && !modalMounted) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      mountModal();
-    }
-    if (openPostId !== postId && modalMounted) {
-      unmountModal();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openPostId, postId]);
-
-  const anonymous = Boolean(isAnonymous);
-  const displayName = anonymous ? "匿名用户" : authorNickname || "未知用户";
-  const initial = displayName.trim().charAt(0) || "匿";
-  const body = content?.trim() || "";
-  const createdAt = toDate(createTime);
-  const createdAtIso = Number.isNaN(createdAt.getTime()) ? undefined : createdAt.toISOString();
-
-  // 帖子原文内容（列表正面与翻牌正面共用）
+  // 弹窗正面复用与列表卡片一致的帖子正文
   const renderPostBody = () => (
-    <>
-      <header className="flex items-start gap-3">
-        <div
-          aria-hidden
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-lavender-light)] text-sm font-semibold text-[var(--color-brand-deep-purple)] ring-1 ring-[var(--color-brand-purple)]/15"
-        >
-          {initial}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="truncate text-sm font-medium text-[var(--color-charcoal)]">
-              {displayName}
-            </span>
-            {!anonymous && authorQQNumber ? (
-              <span className="truncate text-xs text-slate-400">QQ {authorQQNumber}</span>
-            ) : null}
-            {postType ? (
-              <span className="ml-auto shrink-0 rounded-full bg-[var(--color-lavender-light)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-brand-deep-purple)]">
-                {postType}
-              </span>
-            ) : null}
-          </div>
-          <time className="mt-0.5 block text-xs text-slate-400" dateTime={createdAtIso}>
-            {formatPostTime(createTime)}
-          </time>
-        </div>
-      </header>
-
-      <div className="mt-4">
-        {title ? (
-          <h3 className="text-[15px] font-semibold leading-snug tracking-tight text-[var(--color-navy-deep)]">
-            {title}
-          </h3>
-        ) : null}
-
-        {body ? (
-          <p className={`whitespace-pre-wrap text-sm leading-relaxed text-slate-600 ${title ? "mt-2" : ""}`}>
-            {body}
-          </p>
-        ) : (
-          <p className={`text-sm italic text-slate-400 ${title ? "mt-2" : ""}`}>暂无正文</p>
-        )}
-      </div>
-    </>
+    <PostBody
+      title={title}
+      authorNickname={authorNickname}
+      authorQQNumber={authorQQNumber}
+      content={content}
+      postType={postType}
+      isAnonymous={isAnonymous}
+      createTime={createTime}
+    />
   );
 
   return (
@@ -230,43 +76,18 @@ export default function PostCard({
             <span>{displayCount(viewCount)}</span>
           </span>
 
-          <button
-            ref={praiseBtnRef}
-            type="button"
-            className="relative inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-[var(--color-lavender-light)] hover:text-[var(--color-brand-purple)] cursor-pointer"
-            onClick={handleTogglePraise}
-          >
-            {ripple && (
-              <span
-                key={ripple.id}
-                className={`pointer-events-none absolute rounded-full bg-[var(--color-brand-purple)] ${isPraised ? 'animate-ripple-fast' : 'animate-ripple-fast-back'}`}
-                style={{
-                  left: ripple.x,
-                  top: ripple.y,
-                  width: 8,
-                  height: 8,
-                  marginLeft: -4,
-                  marginTop: -4,
-                }}
-                aria-hidden
-              />
-            )}
-            <svg className="h-4 w-4" fill={isPraised ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
-            </svg>
-            <span>{displayCount(localPraiseCount)}</span>
-          </button>
+          <PraiseButton postId={postId} praiseCount={praiseCount} />
 
           {/* 评论按钮：打开翻牌面板 */}
           <button
             type="button"
-            onClick={openComments}
+            onClick={modal.open}
             className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-sky-50 hover:text-[var(--color-brand-blue)] cursor-pointer"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.76 9.76 0 01-2.555-.337L3 21l1.395-3.72C3.512 16.042 3 14.574 3 13.125 3 8.569 7.03 4.875 12 4.875S21 8.569 21 13.125z" />
             </svg>
-            <span>{displayCount(commentCount)}</span>
+            <span>{displayCount(modal.commentCount)}</span>
           </button>
 
           <button
@@ -291,18 +112,19 @@ export default function PostCard({
       </article>
 
       {/* —— 展开后的居中翻牌面板 —— */}
-      {modalMounted && (
+      {modal.mounted && (
         <PostModal
           postId={postId}
-          visible={modalVisible}
-          onClose={closeComments}
-          showFront={showFront}
-          onFlipToBack={flipToBack}
-          onFlipToFront={flipToFront}
-          commentCount={commentCount}
-          comments={comments}
-          loading={commentsLoading}
+          visible={modal.visible}
+          onClose={modal.close}
+          showFront={modal.showFront}
+          onFlipToBack={modal.flipToBack}
+          onFlipToFront={modal.flipToFront}
+          commentCount={modal.commentCount}
+          comments={modal.comments}
+          loading={modal.commentsLoading}
           renderPostBody={renderPostBody}
+          onCommentPosted={modal.reloadComments}
         />
       )}
     </>

@@ -6,7 +6,7 @@ const SECRET_KEY = new TextEncoder().encode(process.env.JWT_SECRET);
 const TOKEN_NAME = 'session-token';
 
 // 需要登录才能访问的路径前缀
-const PROTECTED_PATHS = ['/undefined'];
+const PROTECTED_PATHS = ['/mainpage/campuswall/create'];
 
 // 公开路径（不需要登录）
 const PUBLIC_PATHS = ['/login', '/register', '/api'];
