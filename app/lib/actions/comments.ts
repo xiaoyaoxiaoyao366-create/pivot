@@ -12,6 +12,12 @@ export async function createPostComment(
   await requireAuth();
 
   try {
+    if (!formData.get('content')) {
+      return {
+        success: false,
+        message: '评论内容不能为空',
+      };
+    }
     const content = formData.get('content') as string;
     const postId = Number(formData.get('postId'));
     const username = await getCurrentUsername();
@@ -63,7 +69,7 @@ export async function fetchPostComments(postId: number): Promise<PostCommentDB[]
       FROM post_comments c
       LEFT JOIN users u ON u.username = c.comment_username
       WHERE c.post_id = ?
-      ORDER BY c.create_time ASC
+      ORDER BY c.create_time DESC
       `,
       [postId],
     );

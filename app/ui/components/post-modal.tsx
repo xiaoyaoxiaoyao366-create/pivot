@@ -1,6 +1,7 @@
 import { formatPostTime, displayCount } from "@/app/lib/utils";
 import type { ReactNode } from "react";
 import CreatePostCommentForm from '@/app/ui/components/create-comment-form'
+import ShareButton from '@/app/ui/components/share-button';
 // 评论数据结构（由服务端 fetchPostComments 返回后注入）
 export interface PostComment {
   postId: number;
@@ -13,6 +14,7 @@ export interface PostComment {
 
 interface PostModalProps {
   postId: number;
+  shareCount: number;
   visible: boolean;
   onClose: () => void;
   showFront: boolean;
@@ -27,6 +29,7 @@ interface PostModalProps {
 
 export default function PostModal({
   postId,
+  shareCount,
   visible,
   onClose,
   showFront,
@@ -70,6 +73,7 @@ export default function PostModal({
 
             <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3">
               <p className="text-xs text-slate-400">原帖内容</p>
+              <ShareButton postId={postId} shareCount={shareCount} label="分享" />
               <button
                 type="button"
                 onClick={onFlipToBack}
@@ -144,7 +148,7 @@ export default function PostModal({
               )}
             </div>
 
-            <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
+            <div className="flex items-center gap-2 ">
               <CreatePostCommentForm postId={postId} onCommentPosted={onCommentPosted} />
             </div>
           </div>

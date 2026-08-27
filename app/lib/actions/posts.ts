@@ -74,3 +74,30 @@ export async function handlePressPraise(postId: number, isPraised: boolean) {
     return '无法点赞，请稍后再试';
   }
 }
+
+/** 累计分享次数；链接复制在客户端 ShareButton 完成 */
+export async function sharePost(postId: number): Promise<ActionResult> {
+  try {
+    const [result] = await pool.query(
+      'UPDATE post_cards SET share_count = share_count + 1 WHERE post_id = ?',
+      [postId],
+    );
+    const updateResult = result as ResultSetHeader;
+    if (updateResult.affectedRows === 1) {
+      return {
+        success: true,
+        message: '分享成功',
+      };
+    }
+    return {
+      success: false,
+      message: '分享失败',
+    };
+  } catch (error) {
+    console.log('分享错误', error);
+    return {
+      success: false,
+      message: '分享失败',
+    };
+  }
+}

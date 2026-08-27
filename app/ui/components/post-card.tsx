@@ -3,6 +3,7 @@
 import PostModal from '@/app/ui/components/post-modal';
 import PostBody from '@/app/ui/components/post-body';
 import PraiseButton from '@/app/ui/components/praise-button';
+import ShareButton from '@/app/ui/components/share-button';
 import { usePostModal } from '@/app/hooks/use-post-modal';
 import { displayCount } from '@/app/lib/utils';
 
@@ -93,21 +94,14 @@ export default function PostCard({
           <button
             type="button"
             className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-[var(--color-lavender-light)] hover:text-[var(--color-brand-purple)] cursor-pointer"
+
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
             </svg>
           </button>
 
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-sky-50 hover:text-[var(--color-brand-blue)] cursor-pointer"
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
-            </svg>
-            <span>{displayCount(shareCount)}</span>
-          </button>
+          <ShareButton postId={postId} shareCount={shareCount} />
         </footer>
       </article>
 
@@ -115,6 +109,7 @@ export default function PostCard({
       {modal.mounted && (
         <PostModal
           postId={postId}
+          shareCount={shareCount}
           visible={modal.visible}
           onClose={modal.close}
           showFront={modal.showFront}

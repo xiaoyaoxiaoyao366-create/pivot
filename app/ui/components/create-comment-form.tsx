@@ -39,9 +39,11 @@ export default function CreatePostCommentForm({
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="w-full space-y-2">
+    <form ref={formRef} action={formAction} className="w-full">
+
+      {/* 状态提示 */}
       <div
-        className="flex min-h-[20px] items-center gap-1.5"
+        className="flex min-h-[20px] items-center gap-1.5 my-1"
         aria-live="polite"
         aria-atomic="true"
       >
@@ -66,8 +68,8 @@ export default function CreatePostCommentForm({
           </p>
         )}
       </div>
-
-      <div className="flex items-center gap-2">
+      {/* 评论输入框 */}
+      <div className="flex items-center gap-2 border-t border-slate-100 pt-2">
         <input
           type="text"
           name="content"
