@@ -4,6 +4,7 @@ import PostModal from '@/app/ui/components/post-modal';
 import PostBody from '@/app/ui/components/post-body';
 import PraiseButton from '@/app/ui/components/praise-button';
 import ShareButton from '@/app/ui/components/share-button';
+import BookmarkButton from '@/app/ui/components/bookmark-button';
 import { usePostModal } from '@/app/hooks/use-post-modal';
 import { displayCount } from '@/app/lib/utils';
 
@@ -54,8 +55,8 @@ export default function PostCard({
     createTime,
   };
 
-  // 弹窗正面展示完整正文（不截断）
-  const renderPostBody = () => <PostBody {...postBodyProps} />;
+  // 弹窗正面展示完整正文（不截断），使用 modal 变体样式
+  const renderPostBody = () => <PostBody {...postBodyProps} variant="modal" />;
 
   return (
     <>
@@ -91,15 +92,7 @@ export default function PostCard({
             <span>{displayCount(modal.commentCount)}</span>
           </button>
 
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-[var(--color-lavender-light)] hover:text-[var(--color-brand-purple)] cursor-pointer"
-
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
-            </svg>
-          </button>
+          <BookmarkButton />
 
           <ShareButton postId={postId} shareCount={shareCount} />
         </footer>
@@ -109,6 +102,8 @@ export default function PostCard({
       {modal.mounted && (
         <PostModal
           postId={postId}
+          viewCount={viewCount}
+          praiseCount={praiseCount}
           shareCount={shareCount}
           visible={modal.visible}
           onClose={modal.close}

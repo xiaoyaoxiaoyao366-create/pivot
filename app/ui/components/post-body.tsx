@@ -12,6 +12,8 @@ interface PostBodyProps {
   /** 瀑布流卡片：移动端正文最多 6 行，溢出时显示「查看全文」 */
   expandable?: boolean;
   onExpand?: () => void;
+  /** modal：展开弹窗正面，更大字号与间距 */
+  variant?: 'card' | 'modal';
 }
 
 // 帖子正文（作者头部信息 + 标题 + 内容），列表卡片与翻牌弹窗正面共用
@@ -25,7 +27,9 @@ export default function PostBody({
   createTime,
   expandable = false,
   onExpand,
+  variant = 'card',
 }: PostBodyProps) {
+  const isModal = variant === 'modal';
   const anonymous = Boolean(isAnonymous);
   const displayName = anonymous ? '匿名用户' : authorNickname || '未知用户';
   const initial = displayName.trim().charAt(0) || '匿';
@@ -33,54 +37,73 @@ export default function PostBody({
   const createdAt = toDate(createTime);
   const createdAtIso = Number.isNaN(createdAt.getTime()) ? undefined : createdAt.toISOString();
 
+  const bodyContent = body ? (
+    expandable && onExpand ? (
+      <ExpandablePostText text={body} onExpand={onExpand} />
+    ) : (
+      <p
+        className={`whitespace-pre-wrap break-words text-black ${isModal ? 'text-[15px] leading-7' : 'text-sm leading-relaxed'
+          }`}
+      >
+        {body}
+      </p>
+    )
+  ) : (
+    <p className={`italic text-slate-400 ${isModal ? 'text-[15px]' : 'text-sm'}`}>暂无正文</p>
+  );
+
   return (
     <>
-      <header className="flex items-start gap-3">
+      <header className={`flex items-start ${isModal ? 'gap-3.5' : 'gap-3'}`}>
         <div
           aria-hidden
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-lavender-light)] text-sm font-semibold text-[var(--color-brand-deep-purple)] ring-1 ring-[var(--color-brand-purple)]/15"
+          className={`flex shrink-0 items-center justify-center rounded-full bg-[var(--color-lavender-light)] font-semibold text-[var(--color-brand-deep-purple)] ring-1 ring-[var(--color-brand-purple)]/15 ${isModal ? 'h-11 w-11 text-base' : 'h-10 w-10 text-sm'
+            }`}
         >
           {initial}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="truncate text-sm font-medium text-[var(--color-charcoal)]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className={`truncate font-medium text-[var(--color-charcoal)] ${isModal ? 'text-base' : 'text-sm'}`}>
               {displayName}
             </span>
             {!anonymous && authorQQNumber ? (
               <span className="truncate text-xs text-slate-400">QQ {authorQQNumber}</span>
             ) : null}
             {postType ? (
-              <span className="ml-auto shrink-0 rounded-full bg-[var(--color-lavender-light)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-brand-deep-purple)]">
+              <span
+                className={`shrink-0 rounded-full bg-[var(--color-lavender-light)] font-medium text-[var(--color-brand-deep-purple)] ${isModal ? 'ml-auto px-2.5 py-0.5 text-xs' : 'ml-auto px-2 py-0.5 text-[11px]'
+                  }`}
+              >
                 {postType}
               </span>
             ) : null}
           </div>
-          <time className="mt-0.5 block text-xs text-slate-400" dateTime={createdAtIso}>
+          <time className="mt-1 block text-xs text-slate-400" dateTime={createdAtIso}>
             {formatPostTime(createTime)}
           </time>
         </div>
       </header>
 
-      <div className="mt-4">
+      <div className={isModal ? 'mt-5' : 'mt-4'}>
         {title ? (
-          <h3 className="break-words text-[15px] font-semibold leading-snug tracking-tight text-[var(--color-navy-deep)]">
+          <h3
+            className={`break-words tracking-tight text-[var(--color-navy-deep)] ${isModal ? 'text-lg font-bold leading-snug' : 'text-[15px] font-semibold leading-snug'
+              }`}
+          >
             {title}
           </h3>
         ) : null}
 
-        {body ? (
-          expandable && onExpand ? (
-            <div className={title ? 'mt-2' : ''}>
-              <ExpandablePostText text={body} onExpand={onExpand} />
-            </div>
-          ) : (
-            <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600 ${title ? 'mt-2' : ''}`}>
-              {body}
-            </p>
-          )
+        {isModal ? (
+          <div
+            className={`rounded-xl bg-gradient-to-b from-slate-50/90 to-white p-4 ring-1 ring-slate-100/80 ${title ? 'mt-3' : ''
+              }`}
+          >
+            {bodyContent}
+          </div>
         ) : (
-          <p className={`text-sm italic text-slate-400 ${title ? 'mt-2' : ''}`}>暂无正文</p>
+          <div className={title ? 'mt-2' : ''}>{bodyContent}</div>
         )}
       </div>
     </>

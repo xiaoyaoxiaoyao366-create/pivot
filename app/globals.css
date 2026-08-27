@@ -98,5 +98,26 @@ body {
   animation: ripple-contract 0.4s ease-in forwards;
 }
 
+/* 移动端 post-modal：去掉 3D 透视/翻转/scale，避免内容被 GPU 栅格化发糊 */
+@media (max-width: 767px) {
+  .post-modal-scene {
+    perspective: none;
+    transform: none;
+    filter: none;
+  }
+
+  .post-modal-flip {
+    transform: none !important;
+    transform-style: flat;
+    filter: none;
+  }
+
+  .post-modal-face {
+    backface-visibility: visible;
+    transform: none !important;
+    filter: none;
+  }
+}
+
 /* Hallmark · macrostructure: Side-Rail · tone: modern-minimal · anchor hue: blue */
 /* Genre: modern-minimal · Nav: N3 Side-Rail · Theme: custom (brand system) */

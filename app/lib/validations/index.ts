@@ -16,7 +16,8 @@ export const usernameSchema = z
   .string({ error: '用户名或密码不合法！' })
   .trim()
   .min(1, '用户名或密码不合法！')
-  .max(64, '用户名或密码不合法！');
+  .max(64, '用户名或密码不合法！')
+  .regex(/^[a-zA-Z0-9_]+$/, '用户名或密码不合法！');
 
 /** 注册密码：与前端 minLength={6} 对齐，并限制 bcrypt 的 72 字节上限 */
 export const registerPasswordSchema = z
