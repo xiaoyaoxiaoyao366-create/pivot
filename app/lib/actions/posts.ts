@@ -3,14 +3,48 @@
 import pool from '@/app/lib/db';
 import { ResultSetHeader } from 'mysql2';
 import { requireAuth, getCurrentUsername } from '@/auth';
-import type { ActionResult } from '@/app/lib/types';
+import type { ActionResult, PostCardDB } from '@/app/lib/types';
 import {
   createPostSchema,
   firstIssueMessage,
   formValues,
+  loadMorePostsSchema,
   praiseSchema,
   sharePostSchema,
 } from '@/app/lib/validations';
+import {
+  POSTS_PAGE_SIZE,
+  fetchFilteredPostsPage,
+  fetchPostsPage,
+} from '@/app/lib/dal';
+
+function toPostCardProps(post: PostCardDB) {
+  return {
+    ...post,
+    authorNickname:
+      post.authorNickname ||
+      post.authorUsername ||
+      String(post.authorQQNumber) ||
+      '未知用户',
+  };
+}
+
+export async function loadMorePosts(query: string, offset: number) {
+  const parsed = loadMorePostsSchema.safeParse({ query, offset });
+  if (!parsed.success) {
+    return { posts: [], hasMore: false };
+  }
+
+  const { query: safeQuery, offset: safeOffset } = parsed.data;
+  const rows = safeQuery
+    ? await fetchFilteredPostsPage(safeQuery, safeOffset, POSTS_PAGE_SIZE + 1)
+    : await fetchPostsPage(safeOffset, POSTS_PAGE_SIZE + 1);
+
+  const hasMore = rows.length > POSTS_PAGE_SIZE;
+  const posts = rows.slice(0, POSTS_PAGE_SIZE).map(toPostCardProps);
+
+  return { posts, hasMore };
+}
 
 export async function createPost(formData: FormData): Promise<ActionResult> {
   await requireAuth();

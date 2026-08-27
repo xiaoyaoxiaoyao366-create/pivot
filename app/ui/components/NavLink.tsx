@@ -87,14 +87,6 @@ export default function NavLink({ item, isActive }: { item: NavItem; isActive: b
 
         <span className="relative z-10">
           {item.name}
-          {/* 悬停下划线 */}
-          <span
-            className={`
-              absolute -bottom-px left-0 h-px bg-[var(--color-brand-purple)]
-              transition-all duration-200 ease-out
-              ${isActive ? "w-full" : "w-0 group-hover:w-full"}
-            `}
-          />
         </span>
       </Link>
     </li>

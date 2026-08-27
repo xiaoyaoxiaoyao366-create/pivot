@@ -115,6 +115,11 @@ export const campusWallSearchParamsSchema = z.object({
     }),
 });
 
+export const loadMorePostsSchema = z.object({
+  query: searchQuerySchema.catch(''),
+  offset: z.number().int().min(0).max(50_000),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type CreatePostInput = z.infer<typeof createPostSchema>;

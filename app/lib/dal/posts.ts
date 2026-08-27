@@ -2,6 +2,8 @@ import pool from '@/app/lib/db';
 import type { PostCardDB } from '@/app/lib/types';
 import { searchQuerySchema } from '@/app/lib/validations';
 
+export const POSTS_PAGE_SIZE = 12;
+
 const POST_SELECT = `
   SELECT
     p.post_id as postId,
@@ -23,9 +25,15 @@ const POST_SELECT = `
   LEFT JOIN users u ON u.username = p.author_username
 `;
 
-export async function fetchPosts(): Promise<PostCardDB[] | null> {
+export async function fetchPostsPage(
+  offset: number,
+  limit: number,
+): Promise<PostCardDB[]> {
   try {
-    const [rows] = await pool.query(`${POST_SELECT} ORDER BY p.create_time DESC`);
+    const [rows] = await pool.query(
+      `${POST_SELECT} ORDER BY p.create_time DESC LIMIT ? OFFSET ?`,
+      [limit, offset],
+    );
     return rows as PostCardDB[];
   } catch (error) {
     console.error('数据库错误：', error);
@@ -33,7 +41,11 @@ export async function fetchPosts(): Promise<PostCardDB[] | null> {
   }
 }
 
-export async function fetchFilteredPosts(query: string): Promise<PostCardDB[] | null> {
+export async function fetchFilteredPostsPage(
+  query: string,
+  offset: number,
+  limit: number,
+): Promise<PostCardDB[]> {
   const parsed = searchQuerySchema.safeParse(query);
   if (!parsed.success) {
     return [];
@@ -52,8 +64,18 @@ export async function fetchFilteredPosts(query: string): Promise<PostCardDB[] | 
         p.content LIKE ? OR
         p.post_type LIKE ?
       ORDER BY p.create_time DESC
+      LIMIT ? OFFSET ?
       `,
-      [`%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`],
+      [
+        `%${safeQuery}%`,
+        `%${safeQuery}%`,
+        `%${safeQuery}%`,
+        `%${safeQuery}%`,
+        `%${safeQuery}%`,
+        `%${safeQuery}%`,
+        limit,
+        offset,
+      ],
     );
     return rows as PostCardDB[];
   } catch (error) {

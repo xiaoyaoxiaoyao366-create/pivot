@@ -1,1 +1,5 @@
-export { fetchPosts, fetchFilteredPosts } from './posts';
+export {
+  POSTS_PAGE_SIZE,
+  fetchPostsPage,
+  fetchFilteredPostsPage,
+} from './posts';

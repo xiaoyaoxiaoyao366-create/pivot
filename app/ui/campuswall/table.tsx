@@ -1,5 +1,22 @@
-import PostCard, { PostCardProps } from "@/app/ui/components/post-card";
-import { fetchPosts, fetchFilteredPosts } from "@/app/lib/dal";
+import PostInfiniteList from '@/app/ui/campuswall/post-infinite-list';
+import type { PostCardProps } from '@/app/ui/components/post-card';
+import {
+  POSTS_PAGE_SIZE,
+  fetchFilteredPostsPage,
+  fetchPostsPage,
+} from '@/app/lib/dal';
+import type { PostCardDB } from '@/app/lib/types';
+
+function toPostCardProps(post: PostCardDB): PostCardProps {
+  return {
+    ...post,
+    authorNickname:
+      post.authorNickname ||
+      post.authorUsername ||
+      String(post.authorQQNumber) ||
+      '未知用户',
+  };
+}
 
 export default async function Table({
   query,
@@ -7,26 +24,19 @@ export default async function Table({
 }: {
   query: string;
   openPostId: number | null;
-}
-) {
-  const postCards = query ? await fetchFilteredPosts(query) : await fetchPosts();
+}) {
+  const rows = query
+    ? await fetchFilteredPostsPage(query, 0, POSTS_PAGE_SIZE)
+    : await fetchPostsPage(0, POSTS_PAGE_SIZE);
 
-  // nickname 由 fetchPosts/fetchFilteredPosts 的 LEFT JOIN 一次取回；
-  // 查不到用户（作者已删除等）时为 null，这里兜底成用户名或默认文案
-  const postsWithNickname: PostCardProps[] = postCards
-    ? postCards.map((post) => ({
-      ...post,
-      authorNickname: post.authorNickname || post.authorUsername || String(post.authorQQNumber) || "未知用户",
-    }))
-    : [];
+  const initialPosts = rows.map(toPostCardProps);
 
   return (
-    <div className="columns-1 gap-4 sm:columns-2 xl:columns-3">
-      {postsWithNickname.map((postCard) => (
-        <div key={postCard.postId} className="mb-4 break-inside-avoid">
-          <PostCard {...postCard} openPostId={openPostId} />
-        </div>
-      ))}
-    </div>
+    <PostInfiniteList
+      initialPosts={initialPosts}
+      query={query}
+      openPostId={openPostId}
+      pageSize={POSTS_PAGE_SIZE}
+    />
   );
 }
