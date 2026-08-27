@@ -1,6 +1,7 @@
 import Search from '@/app/ui/components/search'
 import Table from '@/app/ui/campuswall/table'
 import Link from 'next/link'
+import { campusWallSearchParamsSchema } from '@/app/lib/validations'
 
 export default async function CampusWall(
   { searchParams }: {
@@ -8,8 +9,9 @@ export default async function CampusWall(
   }
 ) {
   const params = await searchParams;
-  const query = params?.query || "";
-  const openPostId = params?.postId ? Number(params.postId) : null;
+  const parsed = campusWallSearchParamsSchema.safeParse(params ?? {});
+  const query = parsed.success ? parsed.data.query : '';
+  const openPostId = parsed.success ? parsed.data.postId : null;
 
   return (
     <div>

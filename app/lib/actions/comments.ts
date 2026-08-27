@@ -4,6 +4,12 @@ import pool from '@/app/lib/db';
 import { ResultSetHeader } from 'mysql2';
 import { requireAuth, getCurrentUsername } from '@/auth';
 import type { ActionResult, PostCommentDB } from '@/app/lib/types';
+import {
+  createCommentSchema,
+  fetchCommentsSchema,
+  firstIssueMessage,
+  formValues,
+} from '@/app/lib/validations';
 
 export async function createPostComment(
   _prevState: ActionResult | undefined,
@@ -11,15 +17,17 @@ export async function createPostComment(
 ): Promise<ActionResult> {
   await requireAuth();
 
+  const parsed = createCommentSchema.safeParse(formValues(formData));
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: firstIssueMessage(parsed.error, '评论内容不能为空'),
+    };
+  }
+
+  const { content, postId } = parsed.data;
+
   try {
-    if (!formData.get('content')) {
-      return {
-        success: false,
-        message: '评论内容不能为空',
-      };
-    }
-    const content = formData.get('content') as string;
-    const postId = Number(formData.get('postId'));
     const username = await getCurrentUsername();
 
     const [result1] = await pool.query(
@@ -57,6 +65,13 @@ export async function createPostComment(
 
 /** 客户端组件按需拉取评论，需作为 Server Action 暴露 */
 export async function fetchPostComments(postId: number): Promise<PostCommentDB[]> {
+  const parsed = fetchCommentsSchema.safeParse({ postId });
+  if (!parsed.success) {
+    throw new Error(firstIssueMessage(parsed.error, '无法获取评论！'));
+  }
+
+  const { postId: validPostId } = parsed.data;
+
   try {
     const [result] = await pool.query(
       `SELECT
@@ -71,7 +86,7 @@ export async function fetchPostComments(postId: number): Promise<PostCommentDB[]
       WHERE c.post_id = ?
       ORDER BY c.create_time DESC
       `,
-      [postId],
+      [validPostId],
     );
     return result as PostCommentDB[];
   } catch (error) {

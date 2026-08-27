@@ -4,28 +4,27 @@ import pool from '@/app/lib/db';
 import { ResultSetHeader } from 'mysql2';
 import { requireAuth, getCurrentUsername } from '@/auth';
 import type { ActionResult } from '@/app/lib/types';
+import {
+  createPostSchema,
+  firstIssueMessage,
+  formValues,
+  praiseSchema,
+  sharePostSchema,
+} from '@/app/lib/validations';
 
 export async function createPost(formData: FormData): Promise<ActionResult> {
   await requireAuth();
 
+  const parsed = createPostSchema.safeParse(formValues(formData));
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: firstIssueMessage(parsed.error, '标题至少需要2个字符'),
+    };
+  }
+
   const username = await getCurrentUsername();
-  const title = formData.get('title') as string;
-  const content = formData.get('content') as string;
-
-  if (!title || title.trim().length < 2) {
-    return {
-      success: false,
-      message: '标题至少需要2个字符',
-    };
-  }
-
-  if (!content || content.trim().length < 5) {
-    return {
-      success: false,
-      message: '内容至少需要5个字符',
-    };
-  }
-
+  const { title, content } = parsed.data;
   const date = new Date();
 
   try {
@@ -54,15 +53,22 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
 }
 
 export async function handlePressPraise(postId: number, isPraised: boolean) {
+  const parsed = praiseSchema.safeParse({ postId, isPraised });
+  if (!parsed.success) {
+    return firstIssueMessage(parsed.error, '无法点赞，请稍后再试');
+  }
+
+  const { postId: validPostId, isPraised: validIsPraised } = parsed.data;
+
   try {
-    const delta = isPraised ? -1 : 1;
+    const delta = validIsPraised ? -1 : 1;
     const [result] = await pool.query(
       `
       UPDATE post_cards
       SET praise_count = praise_count + ?
       WHERE post_id = ?
     `,
-      [delta, postId],
+      [delta, validPostId],
     );
     const updateResult = result as ResultSetHeader;
     if (updateResult.affectedRows === 1) {
@@ -77,10 +83,20 @@ export async function handlePressPraise(postId: number, isPraised: boolean) {
 
 /** 累计分享次数；链接复制在客户端 ShareButton 完成 */
 export async function sharePost(postId: number): Promise<ActionResult> {
+  const parsed = sharePostSchema.safeParse({ postId });
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: firstIssueMessage(parsed.error, '分享失败'),
+    };
+  }
+
+  const { postId: validPostId } = parsed.data;
+
   try {
     const [result] = await pool.query(
       'UPDATE post_cards SET share_count = share_count + 1 WHERE post_id = ?',
-      [postId],
+      [validPostId],
     );
     const updateResult = result as ResultSetHeader;
     if (updateResult.affectedRows === 1) {

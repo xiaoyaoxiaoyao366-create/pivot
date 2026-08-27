@@ -1,5 +1,6 @@
 import pool from '@/app/lib/db';
 import type { PostCardDB } from '@/app/lib/types';
+import { searchQuerySchema } from '@/app/lib/validations';
 
 const POST_SELECT = `
   SELECT
@@ -33,6 +34,12 @@ export async function fetchPosts(): Promise<PostCardDB[] | null> {
 }
 
 export async function fetchFilteredPosts(query: string): Promise<PostCardDB[] | null> {
+  const parsed = searchQuerySchema.safeParse(query);
+  if (!parsed.success) {
+    return [];
+  }
+  const safeQuery = parsed.data;
+
   try {
     const [rows] = await pool.query(
       `
@@ -46,7 +53,7 @@ export async function fetchFilteredPosts(query: string): Promise<PostCardDB[] | 
         p.post_type LIKE ?
       ORDER BY p.create_time DESC
       `,
-      [`%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`],
+      [`%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`],
     );
     return rows as PostCardDB[];
   } catch (error) {

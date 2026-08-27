@@ -85,10 +85,13 @@ export function usePostModal({ postId, initialCommentCount, openPostId }: UsePos
     unmountTimer.current = setTimeout(() => setMounted(false), 300);
   }, []);
 
-  const open = useCallback(() => {
-    show(false);
+  const openAt = useCallback((front: boolean) => {
+    show(front);
     router.push(`/mainpage/campuswall${buildQueryString(postId)}`, { scroll: false });
   }, [show, router, buildQueryString, postId]);
+
+  const open = useCallback(() => openAt(false), [openAt]);
+  const openFront = useCallback(() => openAt(true), [openAt]);
 
   const close = useCallback(() => {
     hide();
@@ -129,6 +132,7 @@ export function usePostModal({ postId, initialCommentCount, openPostId }: UsePos
     visible,
     showFront,
     open,
+    openFront,
     close,
     flipToFront,
     flipToBack,

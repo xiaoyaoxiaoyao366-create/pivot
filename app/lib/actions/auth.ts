@@ -10,21 +10,25 @@ import {
   clearSessionCookie,
 } from '@/auth';
 import type { UserDB } from '@/app/lib/types';
+import {
+  firstIssueMessage,
+  formValues,
+  loginSchema,
+  registerSchema,
+} from '@/app/lib/validations';
 
 export async function register(
   _prevState: string | undefined,
   formData: FormData,
 ) {
-  const username = formData.get('username') as string;
-  const firstPassword = formData.get('firstPassword') as string;
-  const secondPassword = formData.get('secondPassword') as string;
-  const redirectTo = (formData.get('redirectTo') as string) || '/mainpage';
+  const parsed = registerSchema.safeParse(formValues(formData));
+  if (!parsed.success) {
+    return firstIssueMessage(parsed.error, '用户名或密码不合法！');
+  }
+
+  const { username, firstPassword, redirectTo } = parsed.data;
 
   try {
-    if (!username || !firstPassword) {
-      return '用户名或密码不合法！';
-    }
-
     const [rows] = await pool.query(
       'SELECT * FROM users WHERE username = ? LIMIT 1',
       [username],
@@ -32,10 +36,6 @@ export async function register(
     const users = rows as UserDB[];
     if (users.length === 1) {
       return '账号已注册！';
-    }
-
-    if (firstPassword != secondPassword) {
-      return '两次输入的密码不同！';
     }
 
     const create_time = new Date();
@@ -66,9 +66,12 @@ export async function login(
   _prevState: string | undefined,
   formData: FormData,
 ) {
-  const username = formData.get('username') as string;
-  const password = formData.get('password') as string;
-  const redirectTo = (formData.get('redirectTo') as string) || '/mainpage';
+  const parsed = loginSchema.safeParse(formValues(formData));
+  if (!parsed.success) {
+    return firstIssueMessage(parsed.error, '用户名或密码不合法！');
+  }
+
+  const { username, password, redirectTo } = parsed.data;
 
   try {
     const [rows] = await pool.query(

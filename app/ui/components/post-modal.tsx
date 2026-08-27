@@ -43,21 +43,21 @@ export default function PostModal({
 }: PostModalProps) {
   return (
     <div className={`fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0'}`}>
-      {/* 背景模糊遮罩，点击关闭 */}
+      {/* 背景半透明遮罩，点击关闭（不 blur 内容） */}
       <div
         className="absolute inset-0 bg-black/40"
         onClick={onClose}
         aria-hidden
       />
 
-      {/* 3D 翻转容器 */}
-      <div className={`relative flex w-full max-w-lg items-center [perspective:1200px] transition-transform duration-300 ${visible ? 'scale-100' : 'scale-90'}`}>
+      {/* 3D 翻转容器：桌面保留透视翻转；移动端去掉 3D/scale，避免 GPU 栅格化导致内容发糊 */}
+      <div className={`post-modal-scene relative flex w-full max-w-lg items-center md:[perspective:1200px] md:transition-transform md:duration-300 ${visible ? 'md:scale-100' : 'md:scale-90'}`}>
         <div
-          className="relative w-full max-h-[calc(100dvh-1.5rem)] transition-transform duration-500 [transform-style:preserve-3d]"
+          className="post-modal-flip relative w-full max-h-[calc(100dvh-1.5rem)] md:transition-transform md:duration-500 md:[transform-style:preserve-3d]"
           style={{ transform: `rotateX(${showFront ? 0 : 180}deg)` }}
         >
           {/* 正面：原帖内容 */}
-          <div className="relative flex max-h-[calc(100dvh-1.5rem)] min-h-0 flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-2xl sm:min-h-[25rem] sm:p-5 [backface-visibility:hidden]">
+          <div className={`post-modal-face relative flex max-h-[calc(100dvh-1.5rem)] min-h-0 flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-2xl sm:min-h-[25rem] sm:p-5 md:[backface-visibility:hidden] ${showFront ? '' : 'max-md:hidden'}`}>
             <button
               type="button"
               onClick={onClose}
@@ -90,7 +90,7 @@ export default function PostModal({
           </div>
 
           {/* 背面：评论区 */}
-          <div className="absolute inset-0 flex max-h-[calc(100dvh-1.5rem)] min-h-0 flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-2xl sm:p-5 [backface-visibility:hidden] [transform:rotateX(180deg)]">
+          <div className={`post-modal-face absolute inset-0 flex max-h-[calc(100dvh-1.5rem)] min-h-0 flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-2xl sm:p-5 md:[backface-visibility:hidden] md:[transform:rotateX(180deg)] ${showFront ? 'max-md:hidden' : 'max-md:relative max-md:inset-auto'}`}>
             <button
               type="button"
               onClick={onClose}

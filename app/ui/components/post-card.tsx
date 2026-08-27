@@ -44,18 +44,18 @@ export default function PostCard({
   // 弹窗状态机：挂载/可见性、正反面、评论加载、URL 同步全部收在 hook 内
   const modal = usePostModal({ postId, initialCommentCount: commentCount, openPostId });
 
-  // 弹窗正面复用与列表卡片一致的帖子正文
-  const renderPostBody = () => (
-    <PostBody
-      title={title}
-      authorNickname={authorNickname}
-      authorQQNumber={authorQQNumber}
-      content={content}
-      postType={postType}
-      isAnonymous={isAnonymous}
-      createTime={createTime}
-    />
-  );
+  const postBodyProps = {
+    title,
+    authorNickname,
+    authorQQNumber,
+    content,
+    postType,
+    isAnonymous,
+    createTime,
+  };
+
+  // 弹窗正面展示完整正文（不截断）
+  const renderPostBody = () => <PostBody {...postBodyProps} />;
 
   return (
     <>
@@ -66,7 +66,7 @@ export default function PostCard({
           className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[var(--color-brand-purple)] to-[var(--color-brand-blue)] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
         />
 
-        {renderPostBody()}
+        <PostBody {...postBodyProps} expandable onExpand={modal.openFront} />
 
         <footer className="mt-4 flex flex-wrap items-center gap-1 border-t border-slate-100 pt-3 text-slate-400">
           <span className="mr-auto inline-flex items-center gap-1.5 px-1.5 text-xs">
