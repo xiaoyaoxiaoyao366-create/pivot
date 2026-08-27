@@ -5,8 +5,7 @@ import path from 'path';
 import dayjs from 'dayjs';
 import bcrypt from 'bcryptjs'
 
-import { createToken, setSessionCookie } from '@/auth'
-import { getCurrentUsername } from '@/app/lib/data'
+import { createToken, setSessionCookie, requireAuth, getCurrentUsername } from '@/auth'
 import { redirect } from 'next/navigation'
 import { ResultSetHeader } from 'mysql2'
 
@@ -31,6 +30,9 @@ type ActionResult = {
 
 // 发帖函数
 export async function createPost(formData: FormData): Promise<ActionResult> {
+  requireAuth()
+
+  const username = await getCurrentUsername()
   // 1. 获取
   const title = formData.get('title') as string;
   const content = formData.get('content') as string;
@@ -56,7 +58,6 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
   // 数据插入指令
   try {
     // 执行插入操作
-    const username = await getCurrentUsername()
     const [result] = await pool.query(
       "INSERT INTO post_cards (author_username,title,content,create_time) VALUES (?, ?, ?, ?)",
       [username, title, content, date]
@@ -119,7 +120,6 @@ export async function handleUpdateDatabase() {
     throw new Error('无法更新！');
   }
 }
-
 // 用于账号注册、登录和登出
 // 账号注册函数
 export async function register(

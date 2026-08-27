@@ -1,7 +1,14 @@
+'use server'
+
+
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-
+// 获取当前账号的函数，直接返回用户名
+export async function getCurrentUsername(): Promise<string | null> {
+  const user = await getCurrentUser();
+  return user?.username || null;
+}
 const SECRET_KEY = new TextEncoder().encode(
   process.env.JWT_SECRET
 )

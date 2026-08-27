@@ -1,6 +1,5 @@
 'use server'
 import pool from "@/app/lib/db";
-import { getCurrentUser } from '@/auth'
 // 从数据库获取帖子的接口
 export interface PostCommentDB {
   postId: number;
@@ -16,6 +15,7 @@ interface PostCardPropsDB {
   title: string;
   authorQQNumber: number;
   authorUsername: string;
+  authorNickname: string | null;
   content: string | null;
   postType: string | null;
   viewCount: number;
@@ -39,7 +39,7 @@ interface User {
   create_time: Date
 }
 // 使用username来获取用户信息的函数
-export async function getUserInfo(username: string): Promise<User> {
+export async function getUserInfo(username: string): Promise<User | null> {
   try {
     const [result] = await pool.query(
       "SELECT user_qq_number,sno,nickname,avatar,phone,user_group,create_time from users where username = ? limit 1",
@@ -53,38 +53,36 @@ export async function getUserInfo(username: string): Promise<User> {
     throw new Error('无法获取用户信息！');
   }
 }
-// 获取当前账号的函数，直接返回用户名
-export async function getCurrentUsername(): Promise<string | null> {
-  const user = await getCurrentUser();
-  return user?.username || null;
-}
+
 // 获取用户昵称
 export async function getNickname(username: string): Promise<string> {
   const user = await getUserInfo(username);
-  return user.nickname;
+  return user?.nickname ?? username;
 }
 // 从数据库获取帖子的函数，返回帖子卡片的参数
 export async function fetchPosts(): Promise<PostCardPropsDB[] | null> {
   try {
     const [rows] = await pool.query(
       `
-      SELECT 
-        post_id as postId,
-        title as title,
-        author_qq_number as authorQQNumber,
-        author_username as authorUsername,
-        content,
-        post_type as postType,
-        view_count as viewCount,
-        praise_count as praiseCount,
-        comment_count as commentCount,
-        share_count as shareCount,
-        is_deleted as isDeleted,
-        is_anonymous as isAnonymous,
-        imgs_url as imgsUrl,
-        create_time as createTime
-      FROM post_cards
-        ORDER BY create_time DESC 
+      SELECT
+        p.post_id as postId,
+        p.title as title,
+        p.author_qq_number as authorQQNumber,
+        p.author_username as authorUsername,
+        u.nickname as authorNickname,
+        p.content,
+        p.post_type as postType,
+        p.view_count as viewCount,
+        p.praise_count as praiseCount,
+        p.comment_count as commentCount,
+        p.share_count as shareCount,
+        p.is_deleted as isDeleted,
+        p.is_anonymous as isAnonymous,
+        p.imgs_url as imgsUrl,
+        p.create_time as createTime
+      FROM post_cards p
+      LEFT JOIN users u ON u.username = p.author_username
+      ORDER BY p.create_time DESC
       `
     )
     return rows as PostCardPropsDB[];
@@ -105,6 +103,7 @@ export async function fetchFilteredPosts(
         p.title as title,
         p.author_qq_number as authorQQNumber,
         p.author_username as authorUsername,
+        u.nickname as authorNickname,
         p.content,
         p.post_type as postType,
         p.view_count as viewCount,
