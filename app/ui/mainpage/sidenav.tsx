@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
-import { getCurrentUsername } from "@/auth";
+import { useAuth } from "@/app/ui/providers/auth-provider";
 import PivotLogo from "@/app/ui/pivot-logo";
 import { logout } from "@/app/lib/actions";
 import Link from "next/link";
@@ -35,7 +35,7 @@ function isNavActive(pathname: string, href: string) {
 }
 
 export default function SideNav() {
-  const [username, setUsername] = useState("");
+  const { isLoggedIn, username } = useAuth();
   const pathname = usePathname();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -48,12 +48,6 @@ export default function SideNav() {
       setIsLoggingOut(false);
     }
   };
-
-  useEffect(() => {
-    getCurrentUsername().then((name) => {
-      setUsername(name || "");
-    });
-  }, []);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -100,7 +94,7 @@ export default function SideNav() {
       </nav>
 
       <div className="px-4 py-5 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        {username ? (
+        {isLoggedIn && username ? (
           <>
             <div className="flex items-center gap-3 px-3 py-2">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-lavender-light)]">

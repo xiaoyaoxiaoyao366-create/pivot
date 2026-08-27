@@ -1,5 +1,6 @@
 import PostCard, { PostCardProps } from "@/app/ui/components/post-card";
 import { fetchPosts, fetchFilteredPosts } from "@/app/lib/dal";
+import { getCurrentUser } from "@/auth";
 
 export default async function Table({
   query,
@@ -7,16 +8,21 @@ export default async function Table({
 }: {
   query: string;
   openPostId: number | null;
-}
-) {
-  const postCards = query ? await fetchFilteredPosts(query) : await fetchPosts();
+}) {
+  const [postCards, currentUser] = await Promise.all([
+    query ? fetchFilteredPosts(query) : fetchPosts(),
+    getCurrentUser(),
+  ]);
+  const isLoggedIn = Boolean(currentUser);
 
   // nickname 由 fetchPosts/fetchFilteredPosts 的 LEFT JOIN 一次取回；
   // 查不到用户（作者已删除等）时为 null，这里兜底成用户名或默认文案
   const postsWithNickname: PostCardProps[] = postCards
     ? postCards.map((post) => ({
       ...post,
-      authorNickname: post.authorNickname || post.authorUsername || String(post.authorQQNumber) || "未知用户",
+      authorNickname: post.authorNickname || post.authorUsername || "未知用户",
+      hasAuthorQQ: Boolean(post.authorQQNumber && String(post.authorQQNumber).trim()),
+      authorQQNumber: isLoggedIn ? post.authorQQNumber : '',
     }))
     : [];
 

@@ -6,7 +6,7 @@ const POST_SELECT = `
   SELECT
     p.post_id as postId,
     p.title as title,
-    p.author_qq_number as authorQQNumber,
+    COALESCE(NULLIF(p.author_qq_number, 0), u.user_qq_number) as authorQQNumber,
     p.author_username as authorUsername,
     u.nickname as authorNickname,
     p.content,
@@ -49,11 +49,12 @@ export async function fetchFilteredPosts(query: string): Promise<PostCardDB[] | 
         p.author_username LIKE ? OR
         u.nickname LIKE ? OR
         p.author_qq_number LIKE ? OR
+        u.user_qq_number LIKE ? OR
         p.content LIKE ? OR
         p.post_type LIKE ?
       ORDER BY p.create_time DESC
       `,
-      [`%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`],
+      [`%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`],
     );
     return rows as PostCardDB[];
   } catch (error) {

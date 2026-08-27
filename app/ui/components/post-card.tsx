@@ -13,7 +13,8 @@ export interface PostCardProps {
   title: string;
   authorUsername: string;
   authorNickname: string;
-  authorQQNumber: number;
+  authorQQNumber: string | number;
+  hasAuthorQQ: boolean;
   content: string | null;
   postType: string | null;
   viewCount: number;
@@ -32,6 +33,7 @@ export default function PostCard({
   title,
   authorNickname,
   authorQQNumber,
+  hasAuthorQQ,
   content,
   postType,
   viewCount,
@@ -49,6 +51,7 @@ export default function PostCard({
     title,
     authorNickname,
     authorQQNumber,
+    hasAuthorQQ,
     content,
     postType,
     isAnonymous,

@@ -10,7 +10,7 @@ export interface PostCommentDB {
 export interface PostCardDB {
   postId: number;
   title: string;
-  authorQQNumber: number;
+  authorQQNumber: string | number;
   authorUsername: string;
   authorNickname: string | null;
   content: string | null;

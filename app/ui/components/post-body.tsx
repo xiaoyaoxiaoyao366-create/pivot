@@ -1,10 +1,16 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { formatPostTime, toDate } from '@/app/lib/utils';
 import ExpandablePostText from '@/app/ui/components/expandable-post-text';
+import { useAuth } from '@/app/ui/providers/auth-provider';
 
 interface PostBodyProps {
   title: string;
   authorNickname: string;
-  authorQQNumber: number;
+  authorQQNumber: string | number;
+  hasAuthorQQ: boolean;
   content: string | null;
   postType: string | null;
   isAnonymous: number;
@@ -21,6 +27,7 @@ export default function PostBody({
   title,
   authorNickname,
   authorQQNumber,
+  hasAuthorQQ,
   content,
   postType,
   isAnonymous,
@@ -29,6 +36,8 @@ export default function PostBody({
   onExpand,
   variant = 'card',
 }: PostBodyProps) {
+  const { isLoggedIn } = useAuth();
+  const pathname = usePathname();
   const isModal = variant === 'modal';
   const anonymous = Boolean(isAnonymous);
   const displayName = anonymous ? '匿名用户' : authorNickname || '未知用户';
@@ -36,6 +45,25 @@ export default function PostBody({
   const body = content?.trim() || '';
   const createdAt = toDate(createTime);
   const createdAtIso = Number.isNaN(createdAt.getTime()) ? undefined : createdAt.toISOString();
+  const loginHref = `/login?callbackUrl=${encodeURIComponent(pathname)}`;
+
+  const authorContact = (() => {
+    if (anonymous) return null;
+    if (isLoggedIn && authorQQNumber) {
+      return <span className="truncate text-xs text-slate-400">QQ {authorQQNumber}</span>;
+    }
+    if (!isLoggedIn && hasAuthorQQ) {
+      return (
+        <Link
+          href={loginHref}
+          className="shrink-0 text-xs text-[var(--color-brand-purple)] transition-colors hover:text-[var(--color-brand-deep-purple)] hover:underline"
+        >
+          登录后可见 QQ
+        </Link>
+      );
+    }
+    return null;
+  })();
 
   const bodyContent = body ? (
     expandable && onExpand ? (
@@ -67,9 +95,7 @@ export default function PostBody({
             <span className={`truncate font-medium text-[var(--color-charcoal)] ${isModal ? 'text-base' : 'text-sm'}`}>
               {displayName}
             </span>
-            {!anonymous && authorQQNumber ? (
-              <span className="truncate text-xs text-slate-400">QQ {authorQQNumber}</span>
-            ) : null}
+            {authorContact}
             {postType ? (
               <span
                 className={`shrink-0 rounded-full bg-[var(--color-lavender-light)] font-medium text-[var(--color-brand-deep-purple)] ${isModal ? 'ml-auto px-2.5 py-0.5 text-xs' : 'ml-auto px-2 py-0.5 text-[11px]'
