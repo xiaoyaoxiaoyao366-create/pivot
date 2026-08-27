@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { formatPostTime, toDate } from '@/app/lib/utils';
+import { CopyToast, useCopyToast } from '@/app/ui/components/copy-toast';
 import ExpandablePostText from '@/app/ui/components/expandable-post-text';
 import { useAuth } from '@/app/ui/providers/auth-provider';
 
@@ -37,6 +38,7 @@ export default function PostBody({
   variant = 'card',
 }: PostBodyProps) {
   const { isLoggedIn } = useAuth();
+  const { toastMessage, flashToast, mounted } = useCopyToast();
   const pathname = usePathname();
   const isModal = variant === 'modal';
   const anonymous = Boolean(isAnonymous);
@@ -47,10 +49,28 @@ export default function PostBody({
   const createdAtIso = Number.isNaN(createdAt.getTime()) ? undefined : createdAt.toISOString();
   const loginHref = `/login?callbackUrl=${encodeURIComponent(pathname)}`;
 
+  const handleCopyQQ = async () => {
+    try {
+      await navigator.clipboard.writeText(String(authorQQNumber));
+      flashToast('QQ号已复制到剪切板');
+    } catch {
+      flashToast('复制失败，请手动复制');
+    }
+  };
+
   const authorContact = (() => {
     if (anonymous) return null;
     if (isLoggedIn && authorQQNumber) {
-      return <span className="truncate text-xs text-slate-400">QQ {authorQQNumber}</span>;
+      return (
+        <button
+          type="button"
+          onClick={handleCopyQQ}
+          title="点击复制 QQ 号"
+          className="truncate text-xs text-slate-400 transition-colors hover:text-[var(--color-brand-purple)] cursor-pointer"
+        >
+          QQ {authorQQNumber}
+        </button>
+      );
     }
     if (!isLoggedIn && hasAuthorQQ) {
       return (
@@ -82,6 +102,7 @@ export default function PostBody({
 
   return (
     <>
+      <CopyToast message={toastMessage} mounted={mounted} />
       <header className={`flex items-start ${isModal ? 'gap-3.5' : 'gap-3'}`}>
         <div
           aria-hidden

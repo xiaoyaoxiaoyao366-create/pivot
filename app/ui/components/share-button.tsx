@@ -2,10 +2,8 @@
 
 import { sharePost } from '@/app/lib/actions';
 import { displayCount } from '@/app/lib/utils';
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-
-const TOAST_DURATION_MS = 2000;
+import { CopyToast, useCopyToast } from '@/app/ui/components/copy-toast';
+import { useState } from 'react';
 
 interface ShareButtonProps {
   postId: number;
@@ -23,22 +21,7 @@ export default function ShareButton({
   className = 'inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-sky-50 hover:text-[var(--color-brand-blue)] cursor-pointer',
 }: ShareButtonProps) {
   const [localShareCount, setLocalShareCount] = useState(shareCount);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [mounted, setMounted] = useState(false);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    setMounted(true);
-    return () => {
-      if (toastTimer.current) clearTimeout(toastTimer.current);
-    };
-  }, []);
-
-  const flashToast = (message: string) => {
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    setToastMessage(message);
-    toastTimer.current = setTimeout(() => setToastMessage(null), TOAST_DURATION_MS);
-  };
+  const { toastMessage, flashToast, mounted } = useCopyToast();
 
   const handleShare = async () => {
     const url = `${window.location.origin}/mainpage/campuswall?postId=${postId}`;
@@ -64,20 +47,7 @@ export default function ShareButton({
         </span>
       </button>
 
-      {mounted &&
-        toastMessage &&
-        createPortal(
-          <div
-            className="pointer-events-none fixed inset-0 z-[9999] flex items-center justify-center"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <div className="rounded-xl bg-slate-900/90 px-4 py-3 text-sm font-medium text-white shadow-lg">
-              {toastMessage}
-            </div>
-          </div>,
-          document.body,
-        )}
+      <CopyToast message={toastMessage} mounted={mounted} />
     </>
   );
 }
