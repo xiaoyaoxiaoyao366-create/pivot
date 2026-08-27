@@ -17,7 +17,7 @@ export default async function CampusWall(
     <div>
       <div className="mx-auto max-w-7xl space-y-4">
         {/* 顶部工具栏 */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 sticky top-0 z-[10] backdrop-blur-md rounded-xl shadow">
           {/* 搜索框 */}
           <Search placeholder="搜索帖子内容..." />
 

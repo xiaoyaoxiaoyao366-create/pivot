@@ -16,14 +16,15 @@ import {
   UserCircleIcon,
   Bars3Icon,
   XMarkIcon,
+  TrophyIcon
 } from "@heroicons/react/24/outline";
 import NavLink from "@/app/ui/components/NavLink";
 
 const navItems = [
   { name: "首页", href: "/mainpage", icon: HomeIcon },
+  { name: "二手资源", href: "/mainpage/resources", icon: ShoppingBagIcon },
   { name: "校园墙", href: "/mainpage/campuswall", icon: NewspaperIcon },
   { name: "活动信息", href: "/mainpage/activities", icon: CalendarDaysIcon },
-  { name: "二手资源", href: "/mainpage/resources", icon: ShoppingBagIcon },
   { name: "设置", href: "/mainpage/settings", icon: Cog6ToothIcon },
 ];
 
