@@ -5,7 +5,7 @@ import path from 'path';
 import dayjs from 'dayjs';
 import bcrypt from 'bcryptjs'
 
-import { createToken, setSessionCookie, requireAuth, getCurrentUsername } from '@/auth'
+import { createToken, setSessionCookie, requireAuth, getCurrentUsername, clearSessionCookie } from '@/auth'
 import { redirect } from 'next/navigation'
 import { ResultSetHeader } from 'mysql2'
 
@@ -181,7 +181,7 @@ export async function register(
     return '注册失败，请稍后再试';
   }
 }
-// 账号登录函数
+// 账号登录函数 !!!只能用在loginForm中
 export async function login(
   // 先前的状态，这里没用
   _prevState: string | undefined,
@@ -226,7 +226,6 @@ export async function login(
 }
 // 账号登出函数
 export async function logout(): Promise<void> {
-  const { clearSessionCookie } = await import('@/auth');
   await clearSessionCookie();
   redirect('/')
 }
