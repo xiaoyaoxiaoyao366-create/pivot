@@ -10,7 +10,6 @@ export interface UserDB {
   user_group: string;
   create_time: Date;
 }
-
 export interface User {
   user_qq_number: string | null;
   username: string;
@@ -21,3 +20,4 @@ export interface User {
   user_group: string;
   create_time: Date;
 }
+

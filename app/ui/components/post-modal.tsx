@@ -50,14 +50,11 @@ export default function PostModal({
         aria-hidden
       />
 
-      {/* 3D 翻转容器：桌面保留透视翻转；移动端去掉 3D/scale，避免 GPU 栅格化导致内容发糊 */}
-      <div className={`post-modal-scene relative flex w-full max-w-lg items-center md:[perspective:1200px] md:transition-transform md:duration-300 ${visible ? 'md:scale-100' : 'md:scale-90'}`}>
-        <div
-          className="post-modal-flip relative w-full max-h-[calc(100dvh-1.5rem)] md:transition-transform md:duration-500 md:[transform-style:preserve-3d]"
-          style={{ transform: `rotateX(${showFront ? 0 : 180}deg)` }}
-        >
+      {/* 正反面即时切换；进入/退出保留 scale 动画 */}
+      <div className={`post-modal-scene relative flex w-full max-w-lg items-center transition-transform duration-300 ${visible ? 'scale-100' : 'scale-90'}`}>
+        <div className="relative w-full max-h-[calc(100dvh-1.5rem)]">
           {/* 正面：原帖内容 */}
-          <div className={`post-modal-face relative flex max-h-[calc(100dvh-1.5rem)] min-h-0 flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-2xl sm:min-h-[25rem] sm:p-5 md:[backface-visibility:hidden] ${showFront ? '' : 'max-md:hidden'}`}>
+          <div className={`relative flex max-h-[calc(100dvh-1.5rem)] min-h-0 flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-2xl sm:min-h-[25rem] sm:p-5 ${showFront ? '' : 'hidden'}`}>
             <button
               type="button"
               onClick={onClose}
@@ -90,7 +87,7 @@ export default function PostModal({
           </div>
 
           {/* 背面：评论区 */}
-          <div className={`post-modal-face absolute inset-0 flex max-h-[calc(100dvh-1.5rem)] min-h-0 flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-2xl sm:p-5 md:[backface-visibility:hidden] md:[transform:rotateX(180deg)] ${showFront ? 'max-md:hidden' : 'max-md:relative max-md:inset-auto'}`}>
+          <div className={`flex max-h-[calc(100dvh-1.5rem)] min-h-0 flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-2xl sm:p-5 ${showFront ? 'absolute inset-0 hidden' : 'relative inset-auto'}`}>
             <button
               type="button"
               onClick={onClose}
