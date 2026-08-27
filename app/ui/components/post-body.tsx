@@ -58,13 +58,13 @@ export default function PostBody({
 
       <div className="mt-4">
         {title ? (
-          <h3 className="text-[15px] font-semibold leading-snug tracking-tight text-[var(--color-navy-deep)]">
+          <h3 className="break-words text-[15px] font-semibold leading-snug tracking-tight text-[var(--color-navy-deep)]">
             {title}
           </h3>
         ) : null}
 
         {body ? (
-          <p className={`whitespace-pre-wrap text-sm leading-relaxed text-slate-600 ${title ? 'mt-2' : ''}`}>
+          <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600 ${title ? 'mt-2' : ''}`}>
             {body}
           </p>
         ) : (

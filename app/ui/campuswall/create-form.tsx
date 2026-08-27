@@ -102,16 +102,16 @@ export default function CreateForm() {
         </div>
       </div>
 
-      <div className="flex justify-end gap-4">
+      <div className="flex justify-end gap-3 sm:gap-4">
         <Link
           href="/mainpage/campuswall"
-          className="flex h-10 items-center rounded-xl border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#374151] transition-colors hover:bg-gray-50"
+          className="flex h-10 flex-1 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#374151] transition-colors hover:bg-gray-50 sm:flex-none"
         >
           取消
         </Link>
         <Button
           aria-disabled={isPending}
-          className="transition-all hover:shadow-lg hover:shadow-[#936dff]/25 active:scale-[0.98]"
+          className="flex-1 transition-all hover:shadow-lg hover:shadow-[#936dff]/25 active:scale-[0.98] sm:flex-none"
         >
           {isPending ? '发布中...' : '发布'}
         </Button>

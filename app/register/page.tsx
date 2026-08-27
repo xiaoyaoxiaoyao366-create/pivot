@@ -15,7 +15,7 @@ export default function LoginPage() {
         </div>
 
         {/* 登录表单卡片 */}
-        <div className="rounded-2xl bg-white p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-[#E2E8F0]">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] sm:p-8">
           <Suspense>
             <RegisterForm />
           </Suspense>

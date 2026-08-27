@@ -42,7 +42,7 @@ export default function PostModal({
   onCommentPosted,
 }: PostModalProps) {
   return (
-    <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0'}`}>
+    <div className={`fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0'}`}>
       {/* 背景模糊遮罩，点击关闭 */}
       <div
         className="absolute inset-0 bg-black/40"
@@ -51,13 +51,13 @@ export default function PostModal({
       />
 
       {/* 3D 翻转容器 */}
-      <div className={`flex items-center h-screen relative w-full max-w-lg [perspective:1200px] transition-transform duration-300 ${visible ? 'scale-100' : 'scale-90'}`}>
+      <div className={`relative flex w-full max-w-lg items-center [perspective:1200px] transition-transform duration-300 ${visible ? 'scale-100' : 'scale-90'}`}>
         <div
-          className="relative w-full transition-transform duration-500 [transform-style:preserve-3d]  max-h-screen "
+          className="relative w-full max-h-[calc(100dvh-1.5rem)] transition-transform duration-500 [transform-style:preserve-3d]"
           style={{ transform: `rotateX(${showFront ? 0 : 180}deg)` }}
         >
           {/* 正面：原帖内容 */}
-          <div className="relative flex min-h-[25rem] flex-col overflow-hidden rounded-2xl bg-white p-5 shadow-2xl [backface-visibility:hidden]">
+          <div className="relative flex max-h-[calc(100dvh-1.5rem)] min-h-0 flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-2xl sm:min-h-[25rem] sm:p-5 [backface-visibility:hidden]">
             <button
               type="button"
               onClick={onClose}
@@ -69,9 +69,11 @@ export default function PostModal({
               </svg>
             </button>
 
-            {renderPostBody()}
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {renderPostBody()}
+            </div>
 
-            <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3">
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
               <p className="text-xs text-slate-400">原帖内容</p>
               <ShareButton postId={postId} shareCount={shareCount} label="分享" />
               <button
@@ -88,7 +90,7 @@ export default function PostModal({
           </div>
 
           {/* 背面：评论区 */}
-          <div className="absolute inset-0 flex min-h-[25rem] flex-col overflow-hidden rounded-2xl bg-white p-5 shadow-2xl [backface-visibility:hidden] [transform:rotateX(180deg)]">
+          <div className="absolute inset-0 flex max-h-[calc(100dvh-1.5rem)] min-h-0 flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-2xl sm:p-5 [backface-visibility:hidden] [transform:rotateX(180deg)]">
             <button
               type="button"
               onClick={onClose}

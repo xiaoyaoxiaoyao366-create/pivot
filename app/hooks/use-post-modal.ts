@@ -69,8 +69,9 @@ export function usePostModal({ postId, initialCommentCount, openPostId }: UsePos
   }, [searchParams]);
 
   // 仅控制 modal 内部状态，不操作 URL
-  const show = useCallback(() => {
-    setShowFront(false);
+  // front=true 显示原帖正面（分享链接直达）；false 显示评论背面（点评论按钮）
+  const show = useCallback((front = false) => {
+    setShowFront(front);
     if (unmountTimer.current) clearTimeout(unmountTimer.current);
     setMounted(true);
     requestAnimationFrame(() => {
@@ -85,7 +86,7 @@ export function usePostModal({ postId, initialCommentCount, openPostId }: UsePos
   }, []);
 
   const open = useCallback(() => {
-    show();
+    show(false);
     router.push(`/mainpage/campuswall${buildQueryString(postId)}`, { scroll: false });
   }, [show, router, buildQueryString, postId]);
 
@@ -111,11 +112,11 @@ export function usePostModal({ postId, initialCommentCount, openPostId }: UsePos
     };
   }, [mounted, close]);
 
-  // URL 中存在 postId 且匹配当前卡片时自动展开，不匹配时关闭
+  // URL 中存在 postId 且匹配当前卡片时自动展开正面，不匹配时关闭
   useEffect(() => {
     if (openPostId === postId && !mounted) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      show();
+      show(true);
     }
     if (openPostId !== postId && mounted) {
       hide();

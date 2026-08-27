@@ -22,7 +22,7 @@ export default function PivotLogo({ size = 'md' }: PivotLogoProps) {
   return (
     <Link
       href="/mainpage"
-      className="cursor-pointer flex flex-row items-center gap-3 leading-none whitespace-nowrap">
+      className="flex min-w-0 cursor-pointer flex-row items-center gap-2 leading-none whitespace-nowrap sm:gap-3">
       <Image
         src="/logo.png"
         width={img}

@@ -1,5 +1,15 @@
-export default function Page() {
-  return (
-    <main>二手资源系统页面</main>
-  )
+import type { Metadata } from "next";
+import ResourceBoard from "@/app/ui/resources/resource-board";
+
+export const metadata: Metadata = {
+  title: "二手资源",
+};
+
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ query?: string }>;
+}) {
+  const params = await searchParams;
+  return <ResourceBoard query={params.query || ""} />;
 }

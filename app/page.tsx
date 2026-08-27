@@ -9,28 +9,27 @@ const myFont = localFont({
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-white font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-center py-32 px-16 bg-white dark:bg-black">
+    <div className="flex min-h-dvh flex-1 flex-col items-center justify-center bg-white font-sans dark:bg-black">
+      <main className="flex w-full max-w-3xl flex-1 flex-col items-center justify-center bg-white px-6 py-16 dark:bg-black sm:px-16 sm:py-32">
         <div className="text-center">
-          <Link
-            href="/mainpage">
+          <Link href="/mainpage">
             <Image
               src="/logo.png"
               width={160}
               height={160}
-              className="mx-auto"
+              className="mx-auto h-24 w-24 sm:h-40 sm:w-40"
               alt="Logo of the website"
             />
           </Link>
-          <h1 className={`${myFont.className} text-7xl mb-2 text-center mt-2`} >源枢</h1>
-          <p className={`${myFont.className} text-3xl text-center text-gray-500`}>全面信息整合平台</p>
+          <h1 className={`${myFont.className} mt-2 mb-2 text-center text-5xl sm:text-7xl`}>源枢</h1>
+          <p className={`${myFont.className} text-center text-xl text-gray-500 sm:text-3xl`}>全面信息整合平台</p>
         </div>
         <Link
           href="/login"
-          className="bg-black rounded-full text-white px-4 py-2 cursor-pointer mt-4"
+          className="mt-4 cursor-pointer rounded-full bg-black px-5 py-2.5 text-white"
         >立即登录
         </Link>
-      </main >
-    </div >
+      </main>
+    </div>
   );
 }

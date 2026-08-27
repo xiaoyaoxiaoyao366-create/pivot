@@ -20,29 +20,11 @@ export default async function Table({
     }))
     : [];
 
-  // 将帖子按顺序分配到最短的列，实现瀑布流效果，（后期需要按照帖子实际的高度来进行排列）
-  const columns: PostCardProps[][] = [[], [], []];
-  const realColLength = [0, 0, 0]
-  postsWithNickname?.forEach((post) => {
-    // 每次都找到最短的那一列
-    let minIdx = 0;
-    for (let i = 0; i < 3; i++) {
-      if (realColLength[minIdx] > realColLength[i]) {
-        minIdx = i;
-      }
-    }
-    columns[minIdx].push(post);
-    if (post.content)
-      realColLength[minIdx] += post.content.length
-  });
-
   return (
-    <div className="flex gap-4 items-start">
-      {columns.map((col, colIndex) => (
-        <div key={colIndex} className="flex-1 flex flex-col gap-4">
-          {col.map((postCard) => (
-            <PostCard key={postCard.postId} {...postCard} openPostId={openPostId} />
-          ))}
+    <div className="columns-1 gap-4 sm:columns-2 xl:columns-3">
+      {postsWithNickname.map((postCard) => (
+        <div key={postCard.postId} className="mb-4 break-inside-avoid">
+          <PostCard {...postCard} openPostId={openPostId} />
         </div>
       ))}
     </div>

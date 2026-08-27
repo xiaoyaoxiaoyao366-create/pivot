@@ -2,14 +2,12 @@
 import CreateForm from '@/app/ui/campuswall/create-form';
 import { Metadata } from 'next';
 export const metadata: Metadata = {
-  title: 'Create Post'
+  title: '发布帖子'
 }
 export default async function Page() {
   return (
-    <>
-      <main>
-        <CreateForm />
-      </main>
-    </>
+    <div className="mx-auto w-full max-w-2xl">
+      <CreateForm />
+    </div>
   );
 }

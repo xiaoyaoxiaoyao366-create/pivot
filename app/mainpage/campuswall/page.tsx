@@ -12,17 +12,17 @@ export default async function CampusWall(
   const openPostId = params?.postId ? Number(params.postId) : null;
 
   return (
-    <div className="p-4">
+    <div>
       <div className="mx-auto max-w-7xl space-y-4">
         {/* 顶部工具栏 */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           {/* 搜索框 */}
           <Search placeholder="搜索帖子内容..." />
 
           {/* 发帖按钮 */}
           <Link
             href="/mainpage/campuswall/create"
-            className="inline-flex h-10 items-center justify-center rounded-xl bg-[var(--color-brand-purple)] px-4 text-sm font-medium text-white transition-all duration-200 hover:bg-[var(--color-brand-deep-purple)] hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-purple)] active:scale-95"
+            className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand-purple)] px-3 text-sm font-medium text-white transition-all duration-200 hover:bg-[var(--color-brand-deep-purple)] hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-purple)] active:scale-95 sm:px-4"
           >
             发帖
           </Link>

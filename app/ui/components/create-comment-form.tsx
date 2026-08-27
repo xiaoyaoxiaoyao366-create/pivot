@@ -85,7 +85,7 @@ export default function CreatePostCommentForm({
           value={postId}
         />
         <button
-          className="flex h-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand-purple)] px-5 text-sm font-medium text-white transition-all duration-200 hover:bg-[var(--color-brand-deep-purple)] hover:shadow-md hover:shadow-[var(--color-brand-purple)]/30 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+          className="flex h-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand-purple)] px-4 text-sm font-medium text-white transition-all duration-200 hover:bg-[var(--color-brand-deep-purple)] hover:shadow-md hover:shadow-[var(--color-brand-purple)]/30 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer sm:h-10 sm:px-5"
           type="submit"
           disabled={isPending || !isLoggedIn}
           aria-disabled={isPending || !isLoggedIn}

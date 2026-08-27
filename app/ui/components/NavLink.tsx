@@ -40,12 +40,12 @@ export default function NavLink({ item, isActive }: { item: NavItem; isActive: b
         href={item.href}
         onClick={handleClick}
         className={`
-          group relative flex items-center gap-3 rounded-lg px-3 py-2.5
+          group relative flex items-center gap-3 rounded-lg px-3 py-3
           text-sm font-medium transition-colors duration-150 ease-out
           focus-visible:outline-none focus-visible:ring-2
           focus-visible:ring-[var(--color-brand-purple)]/40
           focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-paper)]
-          overflow-hidden
+          overflow-hidden md:py-2.5
           ${isActive
             ? "bg-[var(--color-lavender-light)] text-[var(--color-brand-deep-purple)] shadow"
             : "text-[var(--color-charcoal)]/70 hover:shadow hover:text-[var(--color-brand-deep-purple)]"

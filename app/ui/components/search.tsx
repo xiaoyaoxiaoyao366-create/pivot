@@ -34,7 +34,7 @@ export default function Search({ placeholder }: { placeholder: string }) {
   };
 
   return (
-    <div className="relative flex-1">
+    <div className="relative min-w-0 flex-1">
       <div
         className={`
           flex items-center rounded-xl border bg-[#F9FAFB] transition-all duration-200
