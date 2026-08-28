@@ -110,8 +110,7 @@
 | `title` | string | ✅ | trim 后 ≥ 2 字符 |
 | `content` | string | ✅ | trim 后 ≥ 5 字符 |
 
-作者由服务端会话推导（`author_username`），客户端无法伪造。
-写入列：`author_username, title, content, create_time`（其余计数列走数据库默认值）。
+作者由服务端会话推导：JWT 中的用户名经 `fetchUserIdByUsername` 换算为 `users.id` 后写入 `author_id`，客户端无法伪造。
 
 ```ts
 // ActionResult
@@ -157,7 +156,7 @@
 {
   postId: number;
   commentId: number;
-  username: string;    // 评论者账号（comment_username）
+  username: string;    // 评论者账号（LEFT JOIN users 得到）
   nickname: string;    // LEFT JOIN users 得到的昵称
   content: string;
   createTime: Date;    // 序列化后为 ISO 字符串
@@ -252,8 +251,7 @@ users
 
 post_cards
 ├── post_id               PK AI
-├── author_username       FK→ users.username（JOIN 用）
-├── author_qq_number      冗余的作者 QQ 号
+├── author_id             INT，FK→ users.id（JOIN 取昵称/QQ/账号）
 ├── title / content       标题、正文
 ├── post_type             帖子类型标签（可空）
 ├── view_count / praise_count / comment_count / share_count   计数器
@@ -264,10 +262,12 @@ post_cards
 post_comments
 ├── comment_id            PK AI
 ├── post_id               FK→ post_cards.post_id
-├── comment_username      评论者账号 → users.username（LEFT JOIN 取 nickname）
+├── user_id               INT，FK→ users.id（LEFT JOIN 取 username / nickname）
 ├── content               评论正文
 └── create_time           DATETIME
 ```
+
+> 关联约定：`post_cards.author_id`、`post_comments.user_id` 均以 `users.id` 关联；写入前由 `fetchUserIdByUsername(username)` 将 JWT 中的用户名换算为 id。
 
 **数据一致性风险点**：
 - `INSERT post_comments` 与 `UPDATE comment_count+1` 未包事务；

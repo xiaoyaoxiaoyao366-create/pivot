@@ -3,6 +3,7 @@
 import pool from '@/app/lib/db';
 import { ResultSetHeader } from 'mysql2';
 import { requireAuth, getCurrentUserJWTname } from '@/auth';
+import { fetchUserIdByUsername } from '@/app/lib/dal';
 import type { ActionResult, PostCommentDB } from '@/app/lib/types';
 import {
   createCommentSchema,
@@ -29,10 +30,18 @@ export async function createPostComment(
 
   try {
     const username = await getCurrentUserJWTname();
+    // post_comments 以 user_id 关联 users.id，JWT 里只有用户名，需换算一次
+    const userId = await fetchUserIdByUsername(username ?? '');
+    if (!userId) {
+      return {
+        success: false,
+        message: '账号不存在，请重新登录后再试',
+      };
+    }
 
     const [result1] = await pool.query(
-      'INSERT INTO post_comments (post_id, content, comment_username) VALUES (?, ?, ?)',
-      [postId, content, username],
+      'INSERT INTO post_comments (post_id, content, user_id) VALUES (?, ?, ?)',
+      [postId, content, userId],
     );
     const [result2] = await pool.query(
       'UPDATE post_cards SET comment_count = comment_count + 1 WHERE post_id = ?',
@@ -77,12 +86,12 @@ export async function fetchPostComments(postId: number): Promise<PostCommentDB[]
       `SELECT
         c.comment_id as commentId,
         c.post_id as postId,
-        c.comment_username as username,
+        u.username as username,
         u.nickname as nickname,
         c.content as content,
         c.create_time as createTime
       FROM post_comments c
-      LEFT JOIN users u ON u.username = c.comment_username
+      LEFT JOIN users u ON u.id = c.user_id
       WHERE c.post_id = ?
       ORDER BY c.create_time DESC
       `,

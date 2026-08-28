@@ -6,8 +6,8 @@ const POST_SELECT = `
   SELECT
     p.post_id as postId,
     p.title as title,
-    COALESCE(NULLIF(p.author_qq_number, 0), u.user_qq_number) as authorQQNumber,
-    p.author_username as authorUsername,
+    u.user_qq_number as authorQQNumber,
+    u.username as authorUsername,
     u.nickname as authorNickname,
     p.content,
     p.post_type as postType,
@@ -20,7 +20,7 @@ const POST_SELECT = `
     p.imgs_url as imgsUrl,
     p.create_time as createTime
   FROM post_cards p
-  LEFT JOIN users u ON u.username = p.author_username
+  LEFT JOIN users u ON u.id = p.author_id
 `;
 
 export async function fetchPosts(): Promise<PostCardDB[] | null> {
@@ -47,16 +47,15 @@ export async function fetchFilteredPosts(query: string): Promise<PostCardDB[] | 
       WHERE
         p.is_deleted = 0 AND (
           p.title LIKE ? OR
-          p.author_username LIKE ? OR
+          u.username LIKE ? OR
           u.nickname LIKE ? OR
-          p.author_qq_number LIKE ? OR
           u.user_qq_number LIKE ? OR
           p.content LIKE ? OR
           p.post_type LIKE ?
         )
       ORDER BY p.create_time DESC
       `,
-      [`%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`],
+      [`%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`],
     );
     return rows as PostCardDB[];
   } catch (error) {

@@ -4,7 +4,7 @@ import pool from '@/app/lib/db';
 import { ResultSetHeader } from 'mysql2';
 import { revalidatePath } from 'next/cache';
 import { requireAuth, getCurrentUserJWTname } from '@/auth';
-import { fetchUserByUsername } from '@/app/lib/dal';
+import { fetchUserByUsername, fetchUserIdByUsername } from '@/app/lib/dal';
 import type { ActionResult } from '@/app/lib/types';
 import {
   createPostSchema,
@@ -27,12 +27,20 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
   }
   const { title, content, anonymous } = parsed.data;
   const username = await getCurrentUserJWTname();
+  // post_cards 以 author_id 关联 users.id，JWT 里只有用户名，需换算一次
+  const authorId = await fetchUserIdByUsername(username ?? '');
+  if (!authorId) {
+    return {
+      success: false,
+      message: '账号不存在，请重新登录后再试',
+    };
+  }
   const date = new Date();
 
   try {
     const [result] = await pool.query(
-      'INSERT INTO post_cards (author_username,title,content,create_time,is_anonymous) VALUES (?, ?, ?, ?, ?)',
-      [username, title, content, date, anonymous],
+      'INSERT INTO post_cards (author_id,title,content,create_time,is_anonymous) VALUES (?, ?, ?, ?, ?)',
+      [authorId, title, content, date, anonymous],
     );
     const insertResult = result as ResultSetHeader;
     if (insertResult.affectedRows === 1) {
@@ -55,6 +63,7 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
 }
 
 export async function handlePressPraise(postId: number, isPraised: boolean) {
+  await requireAuth();
   const parsed = ParisePostSchema.safeParse({ postId, isPraised });
   if (!parsed.success) {
     return firstIssueMessage(parsed.error, '无法点赞，请稍后再试');
