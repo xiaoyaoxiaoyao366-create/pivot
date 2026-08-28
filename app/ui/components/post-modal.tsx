@@ -57,7 +57,7 @@ export default function PostModal({
       />
 
       {/* 3D 翻转容器：桌面保留透视翻转；移动端去掉 3D/scale，避免 GPU 栅格化导致内容发糊 */}
-      <div className={`post-modal-scene relative flex w-full max-w-lg items-center md:[perspective:1200px] md:transition-transform md:duration-300 ${visible ? 'md:scale-100' : 'md:scale-90'}`}>
+      <div className={`post-modal-scene relative flex w-full max-w-lg items-center md:[perspective:1200px] transition-transform duration-300 ${visible ? 'scale-100' : 'scale-90'}`}>
         <div
           className="post-modal-flip relative w-full max-h-[calc(100dvh-1.5rem)] md:transition-transform md:duration-500 md:[transform-style:preserve-3d]"
           style={{ transform: `rotateX(${showFront ? 0 : 180}deg)` }}
