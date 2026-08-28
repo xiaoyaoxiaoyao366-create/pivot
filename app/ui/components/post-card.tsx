@@ -6,7 +6,9 @@ import PraiseButton from '@/app/ui/components/praise-button';
 import ShareButton from '@/app/ui/components/share-button';
 import BookmarkButton from '@/app/ui/components/bookmark-button';
 import { usePostModal } from '@/app/hooks/use-post-modal';
+import { incrementViewCount } from '@/app/lib/actions';
 import { displayCount } from '@/app/lib/utils';
+import { useState } from 'react';
 
 export interface PostCardProps {
   postId: number;
@@ -47,6 +49,19 @@ export default function PostCard({
   // 弹窗状态机：挂载/可见性、正反面、评论加载、URL 同步全部收在 hook 内
   const modal = usePostModal({ postId, initialCommentCount: commentCount, openPostId });
 
+  // 浏览数本地副本：点眼睛图标时乐观 +1，弹窗内展示同一个值
+  const [currentViewCount, setCurrentViewCount] = useState(viewCount);
+
+  // 眼睛图标：打开弹窗正面并累计浏览数（弹窗内的眼睛仅展示，不触发计数）
+  const handleViewPost = async () => {
+    modal.openFront();
+    setCurrentViewCount((count) => count + 1);
+    const result = await incrementViewCount(postId);
+    if (!result.success) {
+      setCurrentViewCount((count) => count - 1);
+    }
+  };
+
   const postBodyProps = {
     title,
     authorNickname,
@@ -65,21 +80,22 @@ export default function PostCard({
     <>
       {/* —— 列表中的卡片（正常态） —— */}
       <article className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-[var(--color-brand-purple)]/30 hover:shadow-[0_16px_32px_-16px_rgba(147,109,255,0.45)] sm:p-5">
-        <div
-          aria-hidden
-          className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[var(--color-brand-purple)] to-[var(--color-brand-blue)] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-        />
 
         <PostBody {...postBodyProps} expandable onExpand={modal.openFront} />
 
         <footer className="mt-4 flex flex-wrap items-center gap-1 border-t border-slate-100 pt-3 text-slate-400">
-          <span className="mr-auto inline-flex items-center gap-1.5 px-1.5 text-xs">
+          <button
+            type="button"
+            onClick={handleViewPost}
+            aria-label="查看帖子"
+            className="mr-auto inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs transition-colors hover:bg-[var(--color-lavender-light)] hover:text-[var(--color-brand-purple)] cursor-pointer"
+          >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.964-7.178z" />
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
-            <span>{displayCount(viewCount)}</span>
-          </span>
+            <span>{displayCount(currentViewCount)}</span>
+          </button>
 
           <PraiseButton postId={postId} praiseCount={praiseCount} />
 
@@ -105,7 +121,7 @@ export default function PostCard({
       {modal.mounted && (
         <PostModal
           postId={postId}
-          viewCount={viewCount}
+          viewCount={currentViewCount}
           praiseCount={praiseCount}
           shareCount={shareCount}
           visible={modal.visible}

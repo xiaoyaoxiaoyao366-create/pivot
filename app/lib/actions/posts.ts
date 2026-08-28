@@ -10,6 +10,7 @@ import {
   formValues,
   praiseSchema,
   sharePostSchema,
+  viewPostSchema,
 } from '@/app/lib/validations';
 
 export async function createPost(formData: FormData): Promise<ActionResult> {
@@ -76,6 +77,43 @@ export async function handlePressPraise(postId: number, isPraised: boolean) {
   } catch (error) {
     console.log('点赞错误', error);
     return '无法点赞，请稍后再试';
+  }
+}
+
+/** 累计浏览次数；由帖子卡片的眼睛图标触发，弹窗内不重复计数 */
+export async function incrementViewCount(postId: number): Promise<ActionResult> {
+  const parsed = viewPostSchema.safeParse({ postId });
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: firstIssueMessage(parsed.error, '浏览计数失败'),
+    };
+  }
+
+  const { postId: validPostId } = parsed.data;
+
+  try {
+    const [result] = await pool.query(
+      'UPDATE post_cards SET view_count = view_count + 1 WHERE post_id = ?',
+      [validPostId],
+    );
+    const updateResult = result as ResultSetHeader;
+    if (updateResult.affectedRows === 1) {
+      return {
+        success: true,
+        message: '浏览计数成功',
+      };
+    }
+    return {
+      success: false,
+      message: '浏览计数失败',
+    };
+  } catch (error) {
+    console.log('浏览计数错误', error);
+    return {
+      success: false,
+      message: '浏览计数失败',
+    };
   }
 }
 
