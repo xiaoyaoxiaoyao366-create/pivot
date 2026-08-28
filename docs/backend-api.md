@@ -47,8 +47,8 @@
 | `createToken` | `(payload) => Promise<string>` | 签发 7 天期 JWT |
 | `verifyToken` | `(token) => Promise<JWTPayload \| null>` | 校验失败返回 null，不抛错 |
 | `setSessionCookie` / `clearSessionCookie` | `(token?) => Promise<void>` | 写入 / 删除会话 cookie |
-| `getCurrentUser` | `() => Promise<JWTPayload \| null>` | 从 cookie 解析当前用户载荷 |
-| `getCurrentUsername` | `() => Promise<string \| null>` | 直接取用户名 |
+| `getCurrentUserJWT` | `() => Promise<JWTPayload \| null>` | 从 cookie 解析当前用户载荷 |
+| `getCurrentUserJWTname` | `() => Promise<string \| null>` | 直接取用户名 |
 | `requireAuth` | `(redirectTo?) => Promise<JWTPayload>` | 未登录时 `redirect('/login')`（会抛出 NEXT_REDIRECT 中断执行），已登录返回载荷 |
 
 ---

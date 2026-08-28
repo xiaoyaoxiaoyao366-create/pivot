@@ -2,7 +2,7 @@
 
 import pool from '@/app/lib/db';
 import { ResultSetHeader } from 'mysql2';
-import { requireAuth, getCurrentUsername } from '@/auth';
+import { requireAuth, getCurrentUserJWTname } from '@/auth';
 import type { ActionResult, PostCommentDB } from '@/app/lib/types';
 import {
   createCommentSchema,
@@ -28,7 +28,7 @@ export async function createPostComment(
   const { content, postId } = parsed.data;
 
   try {
-    const username = await getCurrentUsername();
+    const username = await getCurrentUserJWTname();
 
     const [result1] = await pool.query(
       'INSERT INTO post_comments (post_id, content, comment_username) VALUES (?, ?, ?)',

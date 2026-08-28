@@ -67,7 +67,7 @@ export async function clearSessionCookie(): Promise<void> {
   cookieStore.delete(TOKEN_NAME)
 }
 // 获取当前用户信息,如果验证成功就返回JWT载荷
-export async function getCurrentUser(): Promise<JWTPayload | null> {
+export async function getCurrentUserJWT(): Promise<JWTPayload | null> {
   // 获取 Cookie 存储实例
   const cookieStore = await cookies();
   // 获取会话 Cookie 的值
@@ -76,13 +76,13 @@ export async function getCurrentUser(): Promise<JWTPayload | null> {
   return verifyToken(token)
 }
 // 获取当前账号的函数，直接返回用户名
-export async function getCurrentUsername(): Promise<string | null> {
-  const user = await getCurrentUser();
+export async function getCurrentUserJWTname(): Promise<string | null> {
+  const user = await getCurrentUserJWT();
   return user?.username || null;
 }
 // 需要登录，未登录就跳转到登录页或者传入的页面，已登录就返回用户信息
 export async function requireAuth(redirectTo?: string): Promise<JWTPayload> {
-  const user = await getCurrentUser();
+  const user = await getCurrentUserJWT();
   // 如果当前没有用户，就踢回传入的那个页面，如果没有传入页面，就踢到登录页面
   if (!user) {
     redirect(`/login${redirectTo ? `?callbackUrl=${encodeURIComponent(redirectTo)}` : ''}`)

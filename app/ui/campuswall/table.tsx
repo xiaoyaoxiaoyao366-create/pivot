@@ -1,6 +1,6 @@
 import PostCard, { PostCardProps } from "@/app/ui/components/post-card";
-import { fetchPosts, fetchFilteredPosts, fetchUserGroup } from "@/app/lib/dal";
-import { getCurrentUser } from "@/auth";
+import { fetchPosts, fetchFilteredPosts, fetchUserByUsername } from "@/app/lib/dal";
+import { getCurrentUserJWT } from "@/auth";
 
 export default async function Table({
   query,
@@ -11,10 +11,11 @@ export default async function Table({
 }) {
   const [postCards, currentUser] = await Promise.all([
     query ? fetchFilteredPosts(query) : fetchPosts(),
-    getCurrentUser(),
+    getCurrentUserJWT(),
   ]);
   const isLoggedIn = Boolean(currentUser);
-  const userGroup = currentUser ? await fetchUserGroup(currentUser.username) : null;
+  const userinfo = await fetchUserByUsername(currentUser?.username ?? '');
+  const userGroup = userinfo?.user_group ?? null;
   const isAdmin = userGroup === 'admin';
 
   // nickname 由 fetchPosts/fetchFilteredPosts 的 LEFT JOIN 一次取回；

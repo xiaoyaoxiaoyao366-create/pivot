@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getCurrentUsername } from "@/auth";
+import { getCurrentUserJWTname } from "@/auth";
 import SettingsPanel from "@/app/ui/settings/settings-panel";
 
 export const metadata: Metadata = {
@@ -7,6 +7,6 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const username = (await getCurrentUsername()) || "";
+  const username = (await getCurrentUserJWTname()) || "";
   return <SettingsPanel username={username} />;
 }

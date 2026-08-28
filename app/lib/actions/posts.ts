@@ -3,8 +3,8 @@
 import pool from '@/app/lib/db';
 import { ResultSetHeader } from 'mysql2';
 import { revalidatePath } from 'next/cache';
-import { requireAuth, getCurrentUsername } from '@/auth';
-import { fetchUserGroup } from '@/app/lib/dal';
+import { requireAuth, getCurrentUserJWTname } from '@/auth';
+import { fetchUserByUsername } from '@/app/lib/dal';
 import type { ActionResult } from '@/app/lib/types';
 import {
   createPostSchema,
@@ -26,7 +26,7 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
     };
   }
   const { title, content, anonymous } = parsed.data;
-  const username = await getCurrentUsername();
+  const username = await getCurrentUserJWTname();
   const date = new Date();
 
   try {
@@ -123,7 +123,8 @@ export async function incrementViewCount(postId: number): Promise<ActionResult> 
 /** 软删除帖子（仅 admin）：将 is_deleted 置为 1，列表查询会自动过滤 */
 export async function deletePost(postId: number): Promise<ActionResult> {
   const user = await requireAuth();
-  const userGroup = await fetchUserGroup(user.username);
+  const userinfo = await fetchUserByUsername(user.username);
+  const userGroup = userinfo?.user_group;
   if (userGroup !== 'admin') {
     return {
       success: false,

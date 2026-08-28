@@ -3,7 +3,7 @@
 import { createPostComment } from '@/app/lib/actions'
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { ExclamationCircleIcon } from '@heroicons/react/24/outline';
-import { getCurrentUser } from '@/auth'
+import { getCurrentUserJWT } from '@/auth'
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 
@@ -21,7 +21,7 @@ export default function CreatePostCommentForm({
   const callbackUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
 
   useEffect(() => {
-    getCurrentUser().then((user) => setIsLoggedIn(!!user));
+    getCurrentUserJWT().then((user) => setIsLoggedIn(!!user));
   }, []);
 
   const [state, formAction, isPending] = useActionState(

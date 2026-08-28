@@ -1,13 +1,13 @@
 import SideNav from "@/app/ui/mainpage/sidenav";
 import { AuthProvider } from "@/app/ui/providers/auth-provider";
-import { getCurrentUser } from "@/auth";
-import { fetchUserGroup } from "@/app/lib/dal";
+import { getCurrentUserJWT } from "@/auth";
+import { fetchUserByUsername } from "@/app/lib/dal";
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  const user = await getCurrentUser();
+  const user = await getCurrentUserJWT();
   const isLoggedIn = Boolean(user);
-  const userGroup = user?.username ? await fetchUserGroup(user.username) : null;
-
+  const userinfo = await fetchUserByUsername(user?.username ?? '');
+  const userGroup = userinfo?.user_group ?? null;
   return (
     <AuthProvider isLoggedIn={isLoggedIn} username={user?.username ?? null} userGroup={userGroup}>
       <div className="flex h-dvh flex-col md:flex-row">
