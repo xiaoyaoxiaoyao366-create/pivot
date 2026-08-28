@@ -38,6 +38,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# qq-sync 暂存数据
+/data/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

@@ -110,6 +110,24 @@ export const searchQuerySchema = z
   .max(200, '搜索关键词过长')
   .transform((value) => value.trim());
 
+/** QQ 同步分类：名称 2-12 字，目标页面三选一 */
+export const qqCategorySchema = z.object({
+  name: z
+    .string({ error: '分类名需要2-12个字符' })
+    .trim()
+    .min(2, '分类名需要2-12个字符')
+    .max(12, '分类名需要2-12个字符'),
+  page: z.enum(['campuswall', 'resources', 'activities'], {
+    error: '目标页面不合法',
+  }),
+});
+
+export const qqCategoryNameSchema = z
+  .string({ error: '分类名不合法' })
+  .trim()
+  .min(2, '分类名需要2-12个字符')
+  .max(12, '分类名需要2-12个字符');
+
 export const campusWallSearchParamsSchema = z.object({
   query: searchQuerySchema.catch(''),
   postId: z

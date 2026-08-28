@@ -60,7 +60,13 @@ function UpdateDatabaseSubmit() {
   );
 }
 
-export default function SettingsPanel({ username }: { username: string }) {
+export default function SettingsPanel({
+  username,
+  children,
+}: {
+  username: string;
+  children?: React.ReactNode;
+}) {
   const [nickname, setNickname] = useState(username);
   const [notifyReply, setNotifyReply] = useState(true);
   const [notifyActivity, setNotifyActivity] = useState(false);
@@ -155,6 +161,8 @@ export default function SettingsPanel({ username }: { username: string }) {
           <UpdateDatabaseSubmit />
         </form>
       </SurfaceCard>
+
+      {children}
     </PageShell>
   );
 }
