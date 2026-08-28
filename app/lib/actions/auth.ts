@@ -48,7 +48,7 @@ export async function register(
 
     const insertResult = result as ResultSetHeader;
     if (insertResult.affectedRows === 1) {
-      const token = await createToken({ username });
+      const token = await createToken({ userId: insertResult.insertId });
       await setSessionCookie(token);
     }
 
@@ -88,7 +88,7 @@ export async function login(
       return '账号或密码错误！';
     }
 
-    const token = await createToken({ username });
+    const token = await createToken({ userId: users[0].id });
     await setSessionCookie(token);
     redirect(redirectTo);
   } catch (error) {

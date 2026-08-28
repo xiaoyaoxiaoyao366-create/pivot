@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { requireAuth } from '@/auth';
-import { fetchUserByUsername } from '@/app/lib/dal';
+import { fetchUserById } from '@/app/lib/dal';
 import { toDate } from '@/app/lib/utils';
 import type { User } from '@/app/lib/types/user';
 import type { ComponentType } from 'react';
@@ -53,11 +53,10 @@ function InfoRow({
     <div className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5">
       <dt className="shrink-0 text-sm text-[var(--color-muted)]">{label}</dt>
       <dd
-        className={`truncate text-sm font-medium ${
-          display === '未填写'
+        className={`truncate text-sm font-medium ${display === '未填写'
             ? 'text-[var(--color-muted)]/70'
             : 'text-[var(--color-charcoal)]'
-        }`}
+          }`}
       >
         {display}
       </dd>
@@ -91,8 +90,8 @@ function EmptySection({
 }
 
 export default async function ProfilePage() {
-  const { username } = await requireAuth('/mainpage/profile');
-  const user: User | null = await fetchUserByUsername(username);
+  const { userId } = await requireAuth('/mainpage/profile');
+  const user: User | null = await fetchUserById(userId);
   if (!user) notFound();
 
   return (

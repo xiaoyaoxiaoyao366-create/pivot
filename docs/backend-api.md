@@ -27,7 +27,7 @@
 
 | 项目 | 说明 |
 |---|---|
-| 凭证 | JWT（HS256），载荷 `{ username, exp }`，有效期 **7 天** |
+| 凭证 | JWT（HS256），载荷 `{ userId, exp }`（users 表主键），有效期 **7 天** |
 | 存储 | Cookie `session-token`：`httpOnly` + `sameSite=lax` + 生产环境 `secure` |
 | 密钥 | 环境变量 `JWT_SECRET` |
 | 校验容差 | `clockTolerance: 60` 秒 |
@@ -47,8 +47,9 @@
 | `createToken` | `(payload) => Promise<string>` | 签发 7 天期 JWT |
 | `verifyToken` | `(token) => Promise<JWTPayload \| null>` | 校验失败返回 null，不抛错 |
 | `setSessionCookie` / `clearSessionCookie` | `(token?) => Promise<void>` | 写入 / 删除会话 cookie |
-| `getCurrentUserJWT` | `() => Promise<JWTPayload \| null>` | 从 cookie 解析当前用户载荷 |
-| `getCurrentUserJWTname` | `() => Promise<string \| null>` | 直接取用户名 |
+| `getCurrentUserJWTP` | `() => Promise<JWTPayload \| null>` | 从 cookie 解析当前用户载荷 |
+| `getCurrentUserJWTPid` | `() => Promise<number \| null>` | 直接取 userId |
+| `getCurrentUserJWTPname` | `() => Promise<string \| null>` | 查库换算用户名（JWT 只存 id） |
 | `requireAuth` | `(redirectTo?) => Promise<JWTPayload>` | 未登录时 `redirect('/login')`（会抛出 NEXT_REDIRECT 中断执行），已登录返回载荷 |
 
 ---
@@ -110,7 +111,7 @@
 | `title` | string | ✅ | trim 后 ≥ 2 字符 |
 | `content` | string | ✅ | trim 后 ≥ 5 字符 |
 
-作者由服务端会话推导：JWT 中的用户名经 `fetchUserIdByUsername` 换算为 `users.id` 后写入 `author_id`，客户端无法伪造。
+作者由服务端会话推导：JWT 载荷直接携带 `userId`，写入 `author_id`，客户端无法伪造。
 
 ```ts
 // ActionResult
@@ -267,7 +268,7 @@ post_comments
 └── create_time           DATETIME
 ```
 
-> 关联约定：`post_cards.author_id`、`post_comments.user_id` 均以 `users.id` 关联；写入前由 `fetchUserIdByUsername(username)` 将 JWT 中的用户名换算为 id。
+> 关联约定：`post_cards.author_id`、`post_comments.user_id` 均以 `users.id` 关联；JWT 载荷直接携带 `userId`，写入时经 `getCurrentUserJWTPid()` 取得。
 
 **数据一致性风险点**：
 - `INSERT post_comments` 与 `UPDATE comment_count+1` 未包事务；

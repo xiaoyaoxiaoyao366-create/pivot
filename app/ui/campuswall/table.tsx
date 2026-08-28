@@ -1,6 +1,6 @@
 import PostCard, { PostCardProps } from "@/app/ui/components/post-card";
-import { fetchPosts, fetchFilteredPosts, fetchUserByUsername } from "@/app/lib/dal";
-import { getCurrentUserJWT } from "@/auth";
+import { fetchPosts, fetchFilteredPosts, fetchUserById } from "@/app/lib/dal";
+import { getCurrentUserJWTP } from "@/auth";
 
 export default async function Table({
   query,
@@ -11,10 +11,10 @@ export default async function Table({
 }) {
   const [postCards, currentUser] = await Promise.all([
     query ? fetchFilteredPosts(query) : fetchPosts(),
-    getCurrentUserJWT(),
+    getCurrentUserJWTP(),
   ]);
   const isLoggedIn = Boolean(currentUser);
-  const userinfo = await fetchUserByUsername(currentUser?.username ?? '');
+  const userinfo = await fetchUserById(currentUser?.userId ?? 0);
   const userGroup = userinfo?.user_group ?? null;
   const isAdmin = userGroup === 'admin';
 

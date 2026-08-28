@@ -3,8 +3,8 @@
 import pool from '@/app/lib/db';
 import { ResultSetHeader } from 'mysql2';
 import { revalidatePath } from 'next/cache';
-import { requireAuth, getCurrentUserJWTname } from '@/auth';
-import { fetchUserByUsername, fetchUserIdByUsername } from '@/app/lib/dal';
+import { requireAuth, getCurrentUserJWTPid } from '@/auth';
+import { fetchUserById } from '@/app/lib/dal';
 import type { ActionResult } from '@/app/lib/types';
 import {
   createPostSchema,
@@ -26,9 +26,8 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
     };
   }
   const { title, content, anonymous } = parsed.data;
-  const username = await getCurrentUserJWTname();
-  // post_cards 以 author_id 关联 users.id，JWT 里只有用户名，需换算一次
-  const authorId = await fetchUserIdByUsername(username ?? '');
+  // JWT 载荷直接携带 userId，可直接作为 author_id 写入
+  const authorId = await getCurrentUserJWTPid();
   if (!authorId) {
     return {
       success: false,
@@ -132,7 +131,7 @@ export async function incrementViewCount(postId: number): Promise<ActionResult> 
 /** 软删除帖子（仅 admin）：将 is_deleted 置为 1，列表查询会自动过滤 */
 export async function deletePost(postId: number): Promise<ActionResult> {
   const user = await requireAuth();
-  const userinfo = await fetchUserByUsername(user.username);
+  const userinfo = await fetchUserById(user.userId);
   const userGroup = userinfo?.user_group;
   if (userGroup !== 'admin') {
     return {

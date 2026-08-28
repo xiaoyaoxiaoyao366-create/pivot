@@ -2,8 +2,7 @@
 
 import pool from '@/app/lib/db';
 import { ResultSetHeader } from 'mysql2';
-import { requireAuth, getCurrentUserJWTname } from '@/auth';
-import { fetchUserIdByUsername } from '@/app/lib/dal';
+import { requireAuth, getCurrentUserJWTPid } from '@/auth';
 import type { ActionResult, PostCommentDB } from '@/app/lib/types';
 import {
   createCommentSchema,
@@ -29,9 +28,8 @@ export async function createPostComment(
   const { content, postId } = parsed.data;
 
   try {
-    const username = await getCurrentUserJWTname();
-    // post_comments 以 user_id 关联 users.id，JWT 里只有用户名，需换算一次
-    const userId = await fetchUserIdByUsername(username ?? '');
+    // JWT 载荷直接携带 userId，可直接作为 user_id 写入
+    const userId = await getCurrentUserJWTPid();
     if (!userId) {
       return {
         success: false,
