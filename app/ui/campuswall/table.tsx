@@ -1,5 +1,5 @@
 import PostCard, { PostCardProps } from "@/app/ui/components/post-card";
-import { fetchPosts, fetchFilteredPosts } from "@/app/lib/dal";
+import { fetchPosts, fetchFilteredPosts, fetchUserGroup } from "@/app/lib/dal";
 import { getCurrentUser } from "@/auth";
 
 export default async function Table({
@@ -14,6 +14,8 @@ export default async function Table({
     getCurrentUser(),
   ]);
   const isLoggedIn = Boolean(currentUser);
+  const userGroup = currentUser ? await fetchUserGroup(currentUser.username) : null;
+  const isAdmin = userGroup === 'admin';
 
   // nickname 由 fetchPosts/fetchFilteredPosts 的 LEFT JOIN 一次取回；
   // 查不到用户（作者已删除等）时为 null，这里兜底成用户名或默认文案
@@ -30,7 +32,7 @@ export default async function Table({
     <div className="columns-1 gap-4 sm:columns-2 xl:columns-3">
       {postsWithNickname.map((postCard) => (
         <div key={postCard.postId} className="mb-4 break-inside-avoid">
-          <PostCard {...postCard} openPostId={openPostId} />
+          <PostCard {...postCard} openPostId={openPostId} isAdmin={isAdmin} />
         </div>
       ))}
     </div>

@@ -25,7 +25,7 @@ const POST_SELECT = `
 
 export async function fetchPosts(): Promise<PostCardDB[] | null> {
   try {
-    const [rows] = await pool.query(`${POST_SELECT} ORDER BY p.create_time DESC`);
+    const [rows] = await pool.query(`${POST_SELECT} WHERE p.is_deleted = 0 ORDER BY p.create_time DESC`);
     return rows as PostCardDB[];
   } catch (error) {
     console.error('数据库错误：', error);
@@ -45,13 +45,15 @@ export async function fetchFilteredPosts(query: string): Promise<PostCardDB[] | 
       `
       ${POST_SELECT}
       WHERE
-        p.title LIKE ? OR
-        p.author_username LIKE ? OR
-        u.nickname LIKE ? OR
-        p.author_qq_number LIKE ? OR
-        u.user_qq_number LIKE ? OR
-        p.content LIKE ? OR
-        p.post_type LIKE ?
+        p.is_deleted = 0 AND (
+          p.title LIKE ? OR
+          p.author_username LIKE ? OR
+          u.nickname LIKE ? OR
+          p.author_qq_number LIKE ? OR
+          u.user_qq_number LIKE ? OR
+          p.content LIKE ? OR
+          p.post_type LIKE ?
+        )
       ORDER BY p.create_time DESC
       `,
       [`%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`],

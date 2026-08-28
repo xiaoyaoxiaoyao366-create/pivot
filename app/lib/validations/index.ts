@@ -93,6 +93,10 @@ export const viewPostSchema = z.object({
   postId: postIdSchema,
 });
 
+export const deletePostSchema = z.object({
+  postId: postIdSchema,
+});
+
 export const createCommentSchema = z.object({
   content: z
     .string({ error: '评论内容不能为空' })
@@ -129,5 +133,6 @@ export type CreatePostInput = z.infer<typeof createPostSchema>;
 export type ParisePostInput = z.infer<typeof ParisePostSchema>;
 export type SharePostInput = z.infer<typeof sharePostSchema>;
 export type ViewPostInput = z.infer<typeof viewPostSchema>;
+export type DeletePostInput = z.infer<typeof deletePostSchema>;
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
 export type CampusWallSearchParams = z.infer<typeof campusWallSearchParamsSchema>;

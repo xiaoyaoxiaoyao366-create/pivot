@@ -6,9 +6,11 @@ import PraiseButton from '@/app/ui/components/praise-button';
 import ShareButton from '@/app/ui/components/share-button';
 import BookmarkButton from '@/app/ui/components/bookmark-button';
 import { usePostModal } from '@/app/hooks/use-post-modal';
-import { incrementViewCount } from '@/app/lib/actions';
+import { incrementViewCount, deletePost } from '@/app/lib/actions';
 import { displayCount } from '@/app/lib/utils';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { TrashIcon } from '@heroicons/react/24/outline';
 
 export interface PostCardProps {
   postId: number;
@@ -28,6 +30,8 @@ export interface PostCardProps {
   imgsUrl: string | null;
   createTime: Date | string;
   openPostId?: number | null;
+  /** 当前登录用户是否为管理员（决定是否渲染删除按钮） */
+  isAdmin?: boolean;
 }
 
 export default function PostCard({
@@ -45,12 +49,32 @@ export default function PostCard({
   isAnonymous,
   createTime,
   openPostId,
+  isAdmin = false,
 }: PostCardProps) {
+  const router = useRouter();
   // 弹窗状态机：挂载/可见性、正反面、评论加载、URL 同步全部收在 hook 内
   const modal = usePostModal({ postId, initialCommentCount: commentCount, openPostId });
 
   // 浏览数本地副本：点眼睛图标时乐观 +1，弹窗内展示同一个值
   const [currentViewCount, setCurrentViewCount] = useState(viewCount);
+  // 删除中的加载态与乐观隐藏标记
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isRemoved, setIsRemoved] = useState(false);
+
+  // 管理员删除：确认后乐观隐藏卡片，失败则恢复并提示
+  const handleDelete = async () => {
+    if (isDeleting || !window.confirm('确定要删除这条帖子吗？')) return;
+    setIsDeleting(true);
+    setIsRemoved(true);
+    const result = await deletePost(postId);
+    if (result.success) {
+      router.refresh();
+    } else {
+      setIsRemoved(false);
+      setIsDeleting(false);
+      window.alert(result.message);
+    }
+  };
 
   // 眼睛图标：打开弹窗正面并累计浏览数（弹窗内的眼睛仅展示，不触发计数）
   const handleViewPost = async () => {
@@ -75,6 +99,8 @@ export default function PostCard({
 
   // 弹窗正面展示完整正文（不截断），使用 modal 变体样式
   const renderPostBody = () => <PostBody {...postBodyProps} variant="modal" />;
+
+  if (isRemoved) return null;
 
   return (
     <>
@@ -114,6 +140,20 @@ export default function PostCard({
           <BookmarkButton />
 
           <ShareButton postId={postId} shareCount={shareCount} />
+
+          {/* 管理员删除按钮 */}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={isDeleting}
+              aria-label="删除帖子"
+              title="删除帖子"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+            >
+              <TrashIcon className="h-4 w-4" />
+            </button>
+          )}
         </footer>
       </article>
 

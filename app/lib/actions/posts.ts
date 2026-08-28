@@ -2,10 +2,13 @@
 
 import pool from '@/app/lib/db';
 import { ResultSetHeader } from 'mysql2';
+import { revalidatePath } from 'next/cache';
 import { requireAuth, getCurrentUsername } from '@/auth';
+import { fetchUserGroup } from '@/app/lib/dal';
 import type { ActionResult } from '@/app/lib/types';
 import {
   createPostSchema,
+  deletePostSchema,
   firstIssueMessage,
   formValues,
   ParisePostSchema,
@@ -113,6 +116,53 @@ export async function incrementViewCount(postId: number): Promise<ActionResult> 
     return {
       success: false,
       message: '浏览计数失败',
+    };
+  }
+}
+
+/** 软删除帖子（仅 admin）：将 is_deleted 置为 1，列表查询会自动过滤 */
+export async function deletePost(postId: number): Promise<ActionResult> {
+  const user = await requireAuth();
+  const userGroup = await fetchUserGroup(user.username);
+  if (userGroup !== 'admin') {
+    return {
+      success: false,
+      message: '没有删除帖子的权限',
+    };
+  }
+
+  const parsed = deletePostSchema.safeParse({ postId });
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: firstIssueMessage(parsed.error, '删除失败'),
+    };
+  }
+
+  const { postId: validPostId } = parsed.data;
+
+  try {
+    const [result] = await pool.query(
+      'UPDATE post_cards SET is_deleted = 1 WHERE post_id = ? AND is_deleted = 0',
+      [validPostId],
+    );
+    const updateResult = result as ResultSetHeader;
+    if (updateResult.affectedRows === 1) {
+      revalidatePath('/mainpage/campuswall');
+      return {
+        success: true,
+        message: '帖子已删除',
+      };
+    }
+    return {
+      success: false,
+      message: '帖子不存在或已被删除',
+    };
+  } catch (error) {
+    console.log('删除帖子错误', error);
+    return {
+      success: false,
+      message: '删除失败，请稍后再试',
     };
   }
 }
