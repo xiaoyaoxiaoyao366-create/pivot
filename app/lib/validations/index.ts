@@ -74,6 +74,10 @@ export const createPostSchema = z.object({
     .trim()
     .min(5, '内容至少需要5个字符')
     .max(2000, '内容最多2000个字符'),
+  anonymous: z.preprocess(
+    (value) => (value === true || value === 'true' || value === 'on' || value === '1' ? 1 : 0),
+    z.union([z.literal(0), z.literal(1)], { error: '匿名参数不合法' }),
+  ),
 });
 
 export const praiseSchema = z.object({

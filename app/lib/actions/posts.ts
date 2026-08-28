@@ -14,7 +14,6 @@ import {
 
 export async function createPost(formData: FormData): Promise<ActionResult> {
   await requireAuth();
-
   const parsed = createPostSchema.safeParse(formValues(formData));
   if (!parsed.success) {
     return {
@@ -22,15 +21,14 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
       message: firstIssueMessage(parsed.error, '标题至少需要2个字符'),
     };
   }
-
+  const { title, content, anonymous } = parsed.data;
   const username = await getCurrentUsername();
-  const { title, content } = parsed.data;
   const date = new Date();
 
   try {
     const [result] = await pool.query(
-      'INSERT INTO post_cards (author_username,title,content,create_time) VALUES (?, ?, ?, ?)',
-      [username, title, content, date],
+      'INSERT INTO post_cards (author_username,title,content,create_time,is_anonymous) VALUES (?, ?, ?, ?, ?)',
+      [username, title, content, date, anonymous],
     );
     const insertResult = result as ResultSetHeader;
     if (insertResult.affectedRows === 1) {

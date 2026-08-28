@@ -5,12 +5,14 @@ import { useFormStatus } from "react-dom";
 import { handleUpdateDatabase } from "@/app/lib/actions";
 import { PageHeader, PageShell, SurfaceCard } from "@/app/ui/components/page-frame";
 
-function Toggle({
+export function Toggle({
+  name,
   checked,
   onChange,
   label,
   description,
 }: {
+  name: string;
   checked: boolean;
   onChange: (next: boolean) => void;
   label: string;
@@ -29,17 +31,16 @@ function Toggle({
       <button
         type="button"
         role="switch"
+        name={name}
         aria-checked={checked}
         aria-label={label}
         onClick={() => onChange(!checked)}
-        className={`relative mt-0.5 h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 ${
-          checked ? "bg-[var(--color-brand-purple)]" : "bg-slate-200"
-        }`}
+        className={`relative mt-0.5 h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 ${checked ? "bg-[var(--color-brand-purple)]" : "bg-slate-200"
+          }`}
       >
         <span
-          className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-150 ${
-            checked ? "translate-x-5" : "translate-x-0"
-          }`}
+          className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-150 ${checked ? "translate-x-5" : "translate-x-0"
+            }`}
         />
       </button>
     </div>
@@ -122,18 +123,21 @@ export default function SettingsPanel({ username }: { username: string }) {
         <h2 className="text-sm font-semibold text-[var(--color-charcoal)]">通知</h2>
         <div className="mt-1 divide-y divide-slate-100">
           <Toggle
+            name="notifyReply"
             checked={notifyReply}
             onChange={setNotifyReply}
             label="评论回复"
             description="有人回复你的帖子时提醒"
           />
           <Toggle
+            name="notifyActivity"
             checked={notifyActivity}
             onChange={setNotifyActivity}
             label="活动提醒"
             description="已报名活动开始前通知"
           />
           <Toggle
+            name="compactList"
             checked={compactList}
             onChange={setCompactList}
             label="紧凑列表"

@@ -9,10 +9,11 @@ import {
 import { Button } from '@/app/ui/button';
 import { useState } from 'react';
 import { createPost } from '@/app/lib/actions';
+import { Toggle } from '@/app/ui/settings/settings-panel';
 
 export default function CreateForm() {
   const router = useRouter();
-
+  const [anonymous, setAnonymous] = useState(false);
   const [message, setMessage] = useState('');
   const [isPending, setIsPending] = useState(false);
 
@@ -101,6 +102,16 @@ export default function CreateForm() {
           )}
         </div>
       </div>
+      <input type="hidden" name="anonymous" value={anonymous ? '1' : '0'} />
+      <Toggle
+        checked={anonymous}
+        name="anonymous"
+        onChange={(next) => {
+          setAnonymous(next);
+        }}
+        label="匿名发布"
+        description="发布帖子时匿名"
+      />
 
       <div className="flex justify-end gap-3 sm:gap-4">
         <Link
