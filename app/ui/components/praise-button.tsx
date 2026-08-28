@@ -39,7 +39,7 @@ export default function PraiseButton({ postId, praiseCount, isPraised }: PraiseB
     <button
       ref={btnRef}
       type="button"
-      className="relative inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-[var(--color-lavender-light)] hover:text-[var(--color-brand-purple)] cursor-pointer"
+      className={`relative inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-[var(--color-lavender-light)] hover:text-[var(--color-brand-purple)] cursor-pointer ${isPraisedState ? 'text-[var(--color-brand-purple)]' : ''}`}
       onClick={handleTogglePraise}
     >
       {ripple && (
