@@ -35,7 +35,7 @@ function isNavActive(pathname: string, href: string) {
 }
 
 export default function SideNav() {
-  const { isLoggedIn, username } = useAuth();
+  const { isLoggedIn, username, userGroup } = useAuth();
   const pathname = usePathname();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -96,17 +96,32 @@ export default function SideNav() {
       <div className="px-4 py-5 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         {isLoggedIn && username ? (
           <>
-            <div className="flex items-center gap-3 px-3 py-2">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-lavender-light)]">
+            <Link
+              href="/mainpage/profile"
+              className="group flex items-center gap-3 rounded-lg px-3 py-2 transition-all duration-150 ease-out hover:bg-[var(--color-lavender-light)]/70 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-paper)]"
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-lavender-light)] transition-colors duration-150 group-hover:bg-[var(--color-brand-purple)]/15">
                 <UserCircleIcon className="h-5 w-5 text-[var(--color-brand-deep-purple)]" />
               </div>
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-[var(--color-charcoal)]">
-                  {username}
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-sm font-medium text-[var(--color-charcoal)] transition-colors duration-150 group-hover:text-[var(--color-brand-deep-purple)]">
+                    {username}
+                  </p>
+                  {userGroup === "admin" && (
+                    <span className="shrink-0 rounded-full bg-[var(--color-brand-purple)]/10 px-2 py-0.5 text-xs font-medium text-[var(--color-brand-deep-purple)]">
+                      管理员
+                    </span>
+                  )}
+                  {userGroup === "vip" && (
+                    <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+                      VIP
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-[var(--color-muted)]">已登录</p>
               </div>
-            </div>
+            </Link>
             <form action={handleLogout}>
               <button
                 type="submit"

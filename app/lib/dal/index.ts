@@ -1,2 +1,2 @@
 export { fetchPosts, fetchFilteredPosts } from './posts';
-export { fetchUserGroup } from './users';
+export { fetchUserGroup, fetchUserByUsername } from './users';
