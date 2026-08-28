@@ -34,7 +34,7 @@ function isNavActive(pathname: string, href: string) {
 }
 
 export default function SideNav() {
-  const { isLoggedIn, username, userGroup } = useAuth();
+  const { isLoggedIn, userGroup, username, nickname } = useAuth();
   const pathname = usePathname();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -148,7 +148,7 @@ export default function SideNav() {
               <div className="relative z-10 min-w-0">
                 <div className="flex items-center gap-1.5">
                   <p className={`truncate text-sm font-medium transition-colors duration-150 group-hover:text-[var(--color-brand-deep-purple)] ${isProfileActive ? "text-[var(--color-brand-deep-purple)]" : "text-[var(--color-charcoal)]"}`}>
-                    {username}
+                    {nickname ? nickname : username}
                   </p>
                   {userGroup === "admin" && (
                     <span className="shrink-0 rounded-full bg-[var(--color-brand-purple)]/10 px-2 py-0.5 text-xs font-medium text-[var(--color-brand-deep-purple)]">

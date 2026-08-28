@@ -54,8 +54,8 @@ function InfoRow({
       <dt className="shrink-0 text-sm text-[var(--color-muted)]">{label}</dt>
       <dd
         className={`truncate text-sm font-medium ${display === '未填写'
-            ? 'text-[var(--color-muted)]/70'
-            : 'text-[var(--color-charcoal)]'
+          ? 'text-[var(--color-muted)]/70'
+          : 'text-[var(--color-charcoal)]'
           }`}
       >
         {display}

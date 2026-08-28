@@ -5,12 +5,14 @@ import { createContext, useContext, type ReactNode } from 'react';
 interface AuthContextValue {
   isLoggedIn: boolean;
   username: string | null;
+  nickname: string | null;
   userGroup: string | null;
 }
 
 const AuthContext = createContext<AuthContextValue>({
   isLoggedIn: false,
   username: null,
+  nickname: null,
   userGroup: null,
 });
 
@@ -18,6 +20,7 @@ export function AuthProvider({
   children,
   isLoggedIn,
   username,
+  nickname,
   userGroup,
 }: {
   children: ReactNode;
@@ -28,7 +31,7 @@ export function AuthProvider({
 
 }) {
   return (
-    <AuthContext.Provider value={{ isLoggedIn, username, userGroup }}>
+    <AuthContext.Provider value={{ isLoggedIn, username, nickname, userGroup }}>
       {children}
     </AuthContext.Provider>
   );
