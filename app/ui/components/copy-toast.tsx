@@ -95,9 +95,8 @@ export function CopyToast({ message, mounted }: CopyToastProps) {
     >
       <div
         key={visible.text}
-        className={`flex flex-col items-center gap-2.5 rounded-xl bg-slate-900/90 px-5 py-4 shadow-lg ${
-          visible.exiting ? 'animate-toast-exit' : 'animate-toast-enter'
-        }`}
+        className={`flex flex-col items-center gap-2.5 rounded-xl bg-slate-900 px-5 py-4 shadow-lg ${visible.exiting ? 'animate-toast-exit' : 'animate-toast-enter'
+          }`}
       >
         <div
           className="animate-checkmark-pop flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/20"
