@@ -1,7 +1,7 @@
 'use server';
 
 import pool from '@/app/lib/db';
-import { ResultSetHeader } from 'mysql2';
+import { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { revalidatePath } from 'next/cache';
 import { requireAuth, getCurrentUserJWTPid } from '@/auth';
 import { fetchUserById } from '@/app/lib/dal';
@@ -11,7 +11,7 @@ import {
   deletePostSchema,
   firstIssueMessage,
   formValues,
-  ParisePostSchema,
+  postIdSchema,
   sharePostSchema,
   viewPostSchema,
 } from '@/app/lib/validations';
@@ -61,33 +61,116 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
   }
 }
 
-export async function handlePressPraise(postId: number, isPraised: boolean) {
-  await requireAuth();
-  const parsed = ParisePostSchema.safeParse({ postId, isPraised });
+/**
+ * 点赞 / 取消点赞（幂等切换）：
+ * 以 user_praises 表中是否存在记录为准判断当前状态，已点赞则删除记录并计数 -1，否则插入并计数 +1。
+ * praise_count 始终维护在 post_cards 表中，展示时直接取该字段，无需 COUNT 关系表。
+ */
+export async function handlePressPraise(postId: number) {
+  const user = await requireAuth();
+  const parsed = postIdSchema.safeParse(postId);
   if (!parsed.success) {
-    return firstIssueMessage(parsed.error, '无法点赞，请稍后再试');
+    return '帖子 ID 不合法';
   }
+  const validPostId = parsed.data;
 
-  const { postId: validPostId, isPraised: validIsPraised } = parsed.data;
-
+  const connection = await pool.getConnection();
   try {
-    const delta = validIsPraised ? -1 : 1;
-    const [result] = await pool.query(
-      `
-      UPDATE post_cards
-      SET praise_count = praise_count + ?
-      WHERE post_id = ?
-    `,
-      [delta, validPostId],
+    await connection.beginTransaction();
+    const [existing] = await connection.query<RowDataPacket[]>(
+      'SELECT user_id FROM user_praises WHERE user_id = ? AND post_id = ?',
+      [user.userId, validPostId],
     );
-    const updateResult = result as ResultSetHeader;
-    if (updateResult.affectedRows === 1) {
-      return '点赞操作成功';
+    const hasPraised = existing.length > 0;
+
+    if (hasPraised) {
+      await connection.query(
+        'DELETE FROM user_praises WHERE user_id = ? AND post_id = ?',
+        [user.userId, validPostId],
+      );
+      await connection.query(
+        'UPDATE post_cards SET praise_count = GREATEST(praise_count - 1, 0) WHERE post_id = ?',
+        [validPostId],
+      );
+    } else {
+      const [result] = await connection.query<ResultSetHeader>(
+        'UPDATE post_cards SET praise_count = praise_count + 1 WHERE post_id = ?',
+        [validPostId],
+      );
+      if (result.affectedRows !== 1) {
+        await connection.rollback();
+        return '帖子不存在或已被删除';
+      }
+      await connection.query(
+        'INSERT INTO user_praises (user_id, post_id) VALUES (?, ?)',
+        [user.userId, validPostId],
+      );
     }
-    return '点赞操作失败';
+
+    await connection.commit();
+    return hasPraised ? '已取消点赞' : '点赞成功';
   } catch (error) {
+    await connection.rollback();
     console.log('点赞错误', error);
     return '无法点赞，请稍后再试';
+  } finally {
+    connection.release();
+  }
+}
+
+/**
+ * 收藏 / 取消收藏（幂等切换）：
+ * 逻辑与点赞一致，记录存 user_favorites 表，favorite_count 维护在 post_cards 表中。
+ */
+export async function handleToggleFavorite(postId: number) {
+  const user = await requireAuth();
+  const parsed = postIdSchema.safeParse(postId);
+  if (!parsed.success) {
+    return '帖子 ID 不合法';
+  }
+  const validPostId = parsed.data;
+
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [existing] = await connection.query<RowDataPacket[]>(
+      'SELECT user_id FROM user_favorites WHERE user_id = ? AND post_id = ?',
+      [user.userId, validPostId],
+    );
+    const hasFavorited = existing.length > 0;
+
+    if (hasFavorited) {
+      await connection.query(
+        'DELETE FROM user_favorites WHERE user_id = ? AND post_id = ?',
+        [user.userId, validPostId],
+      );
+      await connection.query(
+        'UPDATE post_cards SET favorite_count = GREATEST(favorite_count - 1, 0) WHERE post_id = ?',
+        [validPostId],
+      );
+    } else {
+      const [result] = await connection.query<ResultSetHeader>(
+        'UPDATE post_cards SET favorite_count = favorite_count + 1 WHERE post_id = ?',
+        [validPostId],
+      );
+      if (result.affectedRows !== 1) {
+        await connection.rollback();
+        return '帖子不存在或已被删除';
+      }
+      await connection.query(
+        'INSERT INTO user_favorites (user_id, post_id) VALUES (?, ?)',
+        [user.userId, validPostId],
+      );
+    }
+
+    await connection.commit();
+    return hasFavorited ? '已取消收藏' : '收藏成功';
+  } catch (error) {
+    await connection.rollback();
+    console.log('收藏错误', error);
+    return '无法收藏，请稍后再试';
+  } finally {
+    connection.release();
   }
 }
 

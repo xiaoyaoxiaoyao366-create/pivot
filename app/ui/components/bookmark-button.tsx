@@ -1,21 +1,32 @@
 'use client';
 
+import { handleToggleFavorite } from '@/app/lib/actions';
 import { useState } from 'react';
 
 const defaultClassName =
   'inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-[var(--color-lavender-light)] hover:text-[var(--color-brand-purple)] cursor-pointer';
 
 interface BookmarkButtonProps {
+  postId: number;
+  /** 服务端查询的初始收藏状态（当前用户是否已收藏），0/1 */
+  isFavorited: number;
   className?: string;
 }
 
-export default function BookmarkButton({ className = defaultClassName }: BookmarkButtonProps) {
-  const [saved, setSaved] = useState(false);
+// 收藏按钮：初始实心态来自数据库，点击切换并调用服务端幂等收藏
+export default function BookmarkButton({ postId, isFavorited, className = defaultClassName }: BookmarkButtonProps) {
+  const [saved, setSaved] = useState(Boolean(isFavorited));
+
+  const handleToggle = () => {
+    const nextSaved = !saved;
+    setSaved(nextSaved);
+    handleToggleFavorite(postId);
+  };
 
   return (
     <button
       type="button"
-      onClick={() => setSaved((prev) => !prev)}
+      onClick={handleToggle}
       className={`${className} ${saved ? 'text-[var(--color-brand-purple)]' : ''}`}
       aria-label={saved ? '取消收藏' : '收藏'}
       aria-pressed={saved}

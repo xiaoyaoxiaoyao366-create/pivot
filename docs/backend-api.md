@@ -255,7 +255,7 @@ post_cards
 ├── author_id             INT，FK→ users.id（JOIN 取昵称/QQ/账号）
 ├── title / content       标题、正文
 ├── post_type             帖子类型标签（可空）
-├── view_count / praise_count / comment_count / share_count   计数器
+├── view_count / praise_count / comment_count / share_count / favorite_count   计数器
 ├── is_deleted / is_anonymous   0/1 标记
 ├── imgs_url              图片链接（可空）
 └── create_time           DATETIME
@@ -266,13 +266,23 @@ post_comments
 ├── user_id               INT，FK→ users.id（LEFT JOIN 取 username / nickname）
 ├── content               评论正文
 └── create_time           DATETIME
+
+user_praises（点赞记录，联合主键 user_id + post_id）
+├── user_id               FK→ users.id
+├── post_id               FK→ post_cards.post_id
+└── created_at            DATETIME，默认 CURRENT_TIMESTAMP
+
+user_favorites（收藏记录，联合主键 user_id + post_id）
+├── user_id               FK→ users.id
+├── post_id               FK→ post_cards.post_id
+└── created_at            DATETIME，默认 CURRENT_TIMESTAMP
 ```
 
 > 关联约定：`post_cards.author_id`、`post_comments.user_id` 均以 `users.id` 关联；JWT 载荷直接携带 `userId`，写入时经 `getCurrentUserJWTPid()` 取得。
 
 **数据一致性风险点**：
 - `INSERT post_comments` 与 `UPDATE comment_count+1` 未包事务；
-- 点赞 / 浏览均为裸计数增减，无关联明细表，无法去重。
+- 点赞 / 收藏为幂等切换（查 user_praises / user_favorites 是否有记录 → 插入或删除），在事务内同步维护 `post_cards.praise_count` / `favorite_count`；帖子列表通过 LEFT JOIN 关系表带出当前用户的 isPraised / isFavorited。
 
 ---
 

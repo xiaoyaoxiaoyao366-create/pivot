@@ -9,11 +9,13 @@ export default async function Table({
   query: string;
   openPostId: number | null;
 }) {
-  const [postCards, currentUser] = await Promise.all([
-    query ? fetchFilteredPosts(query) : fetchPosts(),
-    getCurrentUserJWTP(),
-  ]);
+  const currentUser = await getCurrentUserJWTP();
   const isLoggedIn = Boolean(currentUser);
+  // 传入当前用户 id，查询直接带出该用户对每帖的点赞/收藏状态（未登录传 0）
+  const currentUserId = currentUser?.userId ?? 0;
+  const postCards = await (query
+    ? fetchFilteredPosts(query, currentUserId)
+    : fetchPosts(currentUserId));
   const userinfo = await fetchUserById(currentUser?.userId ?? 0);
   const userGroup = userinfo?.user_group ?? null;
   const isAdmin = userGroup === 'admin';

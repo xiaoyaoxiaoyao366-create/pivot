@@ -1,9 +1,11 @@
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { requireAuth } from '@/auth';
-import { fetchUserById } from '@/app/lib/dal';
+import { fetchUserById, fetchPraisedPostsByUser, fetchFavoritedPostsByUser } from '@/app/lib/dal';
 import { toDate } from '@/app/lib/utils';
 import type { User } from '@/app/lib/types/user';
+import type { PostCardDB } from '@/app/lib/types';
+import PostCard from '@/app/ui/components/post-card';
 import type { ComponentType } from 'react';
 import {
   UserCircleIcon,
@@ -64,15 +66,19 @@ function InfoRow({
   );
 }
 
-// 点赞/收藏列表的后端查询还没就绪，先做空状态占位；之后把占位块替换成帖子列表即可
-function EmptySection({
+// 我喜欢的 / 我收藏的：渲染数据库查询到的帖子，空列表时展示占位说明
+function PostListSection({
   title,
   description,
   icon: Icon,
+  posts,
+  isAdmin,
 }: {
   title: string;
   description: string;
   icon: ComponentType<{ className?: string }>;
+  posts: PostCardDB[];
+  isAdmin: boolean;
 }) {
   return (
     <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-5">
@@ -80,11 +86,25 @@ function EmptySection({
         <Icon className="h-5 w-5 text-[var(--color-brand-purple)]" />
         <h2 className="text-base font-semibold text-[var(--color-charcoal)]">{title}</h2>
       </header>
-      <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 py-12 text-center">
-        <Icon className="h-10 w-10 text-slate-300" aria-hidden="true" />
-        <p className="text-sm font-medium text-[var(--color-muted)]">暂无内容</p>
-        <p className="text-xs text-[var(--color-muted)]/70">{description}</p>
-      </div>
+      {posts.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 py-12 text-center">
+          <Icon className="h-10 w-10 text-slate-300" aria-hidden="true" />
+          <p className="text-sm font-medium text-[var(--color-muted)]">暂无内容</p>
+          <p className="text-xs text-[var(--color-muted)]/70">{description}</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {posts.map((post) => (
+            <PostCard
+              key={post.postId}
+              {...post}
+              authorNickname={post.authorNickname || post.authorUsername || '未知用户'}
+              hasAuthorQQ={Boolean(post.authorQQNumber && String(post.authorQQNumber).trim())}
+              isAdmin={isAdmin}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -93,6 +113,13 @@ export default async function ProfilePage() {
   const { userId } = await requireAuth('/mainpage/profile');
   const user: User | null = await fetchUserById(userId);
   if (!user) notFound();
+
+  // 并行取当前用户点赞过 / 收藏过的帖子
+  const [praisedPosts, favoritedPosts] = await Promise.all([
+    fetchPraisedPostsByUser(userId),
+    fetchFavoritedPostsByUser(userId),
+  ]);
+  const isAdmin = user.user_group === 'admin';
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
@@ -140,17 +167,21 @@ export default async function ProfilePage() {
         </dl>
       </section>
 
-      {/* 我喜欢的 / 我收藏的（占位，等待后端查询） */}
+      {/* 我喜欢的 / 我收藏的 */}
       <div className="grid gap-4 md:grid-cols-2">
-        <EmptySection
+        <PostListSection
           title="我喜欢的"
           description="你点赞过的帖子会展示在这里"
           icon={HeartIcon}
+          posts={praisedPosts}
+          isAdmin={isAdmin}
         />
-        <EmptySection
+        <PostListSection
           title="我收藏的"
           description="你收藏的帖子会展示在这里"
           icon={BookmarkIcon}
+          posts={favoritedPosts}
+          isAdmin={isAdmin}
         />
       </div>
     </div>

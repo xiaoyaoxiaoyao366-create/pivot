@@ -25,6 +25,9 @@ export interface PostCardProps {
   praiseCount: number;
   commentCount: number;
   shareCount: number;
+  /** 当前用户是否已点赞 / 已收藏（服务端查询，0/1；未登录为 0） */
+  isPraised: number;
+  isFavorited: number;
   isDeleted: number;
   isAnonymous: number;
   imgsUrl: string | null;
@@ -46,6 +49,8 @@ export default function PostCard({
   praiseCount,
   commentCount,
   shareCount,
+  isPraised,
+  isFavorited,
   isAnonymous,
   createTime,
   openPostId,
@@ -123,7 +128,7 @@ export default function PostCard({
             <span>{displayCount(currentViewCount)}</span>
           </button>
 
-          <PraiseButton postId={postId} praiseCount={praiseCount} />
+          <PraiseButton postId={postId} praiseCount={praiseCount} isPraised={isPraised} />
 
           {/* 评论按钮：打开翻牌面板 */}
           <button
@@ -137,7 +142,7 @@ export default function PostCard({
             <span>{displayCount(modal.commentCount)}</span>
           </button>
 
-          <BookmarkButton />
+          <BookmarkButton postId={postId} isFavorited={isFavorited} />
 
           <ShareButton postId={postId} shareCount={shareCount} />
 
@@ -164,6 +169,8 @@ export default function PostCard({
           viewCount={currentViewCount}
           praiseCount={praiseCount}
           shareCount={shareCount}
+          isPraised={isPraised}
+          isFavorited={isFavorited}
           visible={modal.visible}
           onClose={modal.close}
           showFront={modal.showFront}

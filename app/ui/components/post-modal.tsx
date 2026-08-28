@@ -19,6 +19,9 @@ interface PostModalProps {
   viewCount: number;
   praiseCount: number;
   shareCount: number;
+  /** 当前用户是否已点赞 / 已收藏（服务端查询，0/1） */
+  isPraised: number;
+  isFavorited: number;
   visible: boolean;
   onClose: () => void;
   showFront: boolean;
@@ -36,6 +39,8 @@ export default function PostModal({
   viewCount,
   praiseCount,
   shareCount,
+  isPraised,
+  isFavorited,
   visible,
   onClose,
   showFront,
@@ -89,7 +94,7 @@ export default function PostModal({
                 <span>{displayCount(viewCount)}</span>
               </span>
 
-              <PraiseButton postId={postId} praiseCount={praiseCount} />
+              <PraiseButton postId={postId} praiseCount={praiseCount} isPraised={isPraised} />
 
               <button
                 type="button"
@@ -102,7 +107,7 @@ export default function PostModal({
                 <span>{displayCount(commentCount)}</span>
               </button>
 
-              <BookmarkButton />
+              <BookmarkButton postId={postId} isFavorited={isFavorited} />
 
               <ShareButton postId={postId} shareCount={shareCount} />
             </footer>

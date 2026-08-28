@@ -17,10 +17,14 @@ export interface PostCardDB {
   postType: string | null;
   viewCount: number;
   praiseCount: number;
+  favoriteCount: number;
   commentCount: number;
   shareCount: number;
   isDeleted: number;
   isAnonymous: number;
   imgsUrl: string | null;
   createTime: Date;
+  /** 当前登录用户是否已点赞 / 已收藏（0 否 1 是，未登录恒为 0） */
+  isPraised: number;
+  isFavorited: number;
 }
