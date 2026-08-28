@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "@/app/ui/providers/auth-provider";
 import PivotLogo from "@/app/ui/pivot-logo";
 import { logout } from "@/app/lib/actions";
@@ -39,6 +39,23 @@ export default function SideNav() {
   const pathname = usePathname();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileRipples, setProfileRipples] = useState<{ x: number; y: number; id: number }[]>([]);
+  const profileLinkRef = useRef<HTMLAnchorElement>(null);
+  const nextRippleId = useRef(0);
+
+  const isProfileActive = isNavActive(pathname, "/mainpage/profile");
+
+  const handleProfileClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
+    const rect = profileLinkRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const id = nextRippleId.current++;
+    setProfileRipples((prev) => [...prev, { x, y, id }]);
+    setTimeout(() => {
+      setProfileRipples((prev) => prev.filter((r) => r.id !== id));
+    }, 1200);
+  }, []);
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -97,15 +114,41 @@ export default function SideNav() {
         {isLoggedIn && username ? (
           <>
             <Link
+              ref={profileLinkRef}
               href="/mainpage/profile"
-              className="group flex items-center gap-3 rounded-lg px-3 py-2 transition-all duration-150 ease-out hover:bg-[var(--color-lavender-light)]/70 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-paper)]"
+              onClick={handleProfileClick}
+              aria-current={isProfileActive ? "page" : undefined}
+              className={`group relative flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-paper)] ${
+                isProfileActive
+                  ? "bg-[var(--color-lavender-light)] shadow"
+                  : "hover:bg-[var(--color-lavender-light)]/70 hover:shadow"
+              }`}
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-lavender-light)] transition-colors duration-150 group-hover:bg-[var(--color-brand-purple)]/15">
+              {profileRipples.map((ripple) => (
+                <span
+                  key={ripple.id}
+                  className="pointer-events-none absolute rounded-full bg-brand-purple animate-ripple ease-in"
+                  style={{
+                    left: ripple.x,
+                    top: ripple.y,
+                    width: 10,
+                    height: 10,
+                    marginLeft: -5,
+                    marginTop: -5,
+                  }}
+                />
+              ))}
+
+              {isProfileActive && (
+                <span className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-[var(--color-brand-purple)]" />
+              )}
+
+              <div className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-lavender-light)] transition-colors duration-150 group-hover:bg-[var(--color-brand-purple)]/15">
                 <UserCircleIcon className="h-5 w-5 text-[var(--color-brand-deep-purple)]" />
               </div>
-              <div className="min-w-0">
+              <div className="relative z-10 min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <p className="truncate text-sm font-medium text-[var(--color-charcoal)] transition-colors duration-150 group-hover:text-[var(--color-brand-deep-purple)]">
+                  <p className={`truncate text-sm font-medium transition-colors duration-150 group-hover:text-[var(--color-brand-deep-purple)] ${isProfileActive ? "text-[var(--color-brand-deep-purple)]" : "text-[var(--color-charcoal)]"}`}>
                     {username}
                   </p>
                   {userGroup === "admin" && (
