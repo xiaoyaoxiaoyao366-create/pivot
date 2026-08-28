@@ -25,6 +25,7 @@ export default function PivotLogo({ size = 'md' }: PivotLogoProps) {
       className="flex min-w-0 cursor-pointer flex-row items-center gap-2 leading-none whitespace-nowrap sm:gap-3">
       <Image
         src="/logo.png"
+        loading="eager"
         width={img}
         height={img}
         alt="Logo of the website"

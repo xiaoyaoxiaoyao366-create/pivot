@@ -15,6 +15,7 @@ export default function Home() {
           <Link href="/mainpage">
             <Image
               src="/logo.png"
+              loading="eager"
               width={160}
               height={160}
               className="mx-auto h-24 w-24 sm:h-40 sm:w-40"
