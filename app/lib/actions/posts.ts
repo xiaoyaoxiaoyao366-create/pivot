@@ -8,7 +8,7 @@ import {
   createPostSchema,
   firstIssueMessage,
   formValues,
-  praiseSchema,
+  ParisePostSchema,
   sharePostSchema,
   viewPostSchema,
 } from '@/app/lib/validations';
@@ -52,7 +52,7 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
 }
 
 export async function handlePressPraise(postId: number, isPraised: boolean) {
-  const parsed = praiseSchema.safeParse({ postId, isPraised });
+  const parsed = ParisePostSchema.safeParse({ postId, isPraised });
   if (!parsed.success) {
     return firstIssueMessage(parsed.error, '无法点赞，请稍后再试');
   }

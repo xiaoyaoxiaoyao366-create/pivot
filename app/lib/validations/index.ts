@@ -80,7 +80,7 @@ export const createPostSchema = z.object({
   ),
 });
 
-export const praiseSchema = z.object({
+export const ParisePostSchema = z.object({
   postId: postIdSchema,
   isPraised: z.boolean({ error: '点赞参数不合法' }),
 });
@@ -126,7 +126,7 @@ export const campusWallSearchParamsSchema = z.object({
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type CreatePostInput = z.infer<typeof createPostSchema>;
-export type PraiseInput = z.infer<typeof praiseSchema>;
+export type ParisePostInput = z.infer<typeof ParisePostSchema>;
 export type SharePostInput = z.infer<typeof sharePostSchema>;
 export type ViewPostInput = z.infer<typeof viewPostSchema>;
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
