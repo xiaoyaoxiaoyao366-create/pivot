@@ -13,6 +13,8 @@ import { Toggle } from '@/app/ui/settings/settings-panel';
 
 export default function CreateForm() {
   const router = useRouter();
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
   const [anonymous, setAnonymous] = useState(false);
   const [message, setMessage] = useState('');
   const [isPending, setIsPending] = useState(false);
@@ -24,6 +26,9 @@ export default function CreateForm() {
     try {
       const result = await createPost(formData);
       if (result.success) {
+        setTitle('');
+        setContent('');
+        setAnonymous(false);
         router.push('/mainpage/campuswall');
         router.refresh();
       } else {
@@ -65,6 +70,8 @@ export default function CreateForm() {
               placeholder="给你的帖子起个标题"
               required
               maxLength={50}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
             />
             <ChatBubbleLeftRightIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#9CA3AF] transition-colors peer-focus:text-[#936dff]" />
           </div>
@@ -86,8 +93,19 @@ export default function CreateForm() {
             rows={6}
             required
             maxLength={2000}
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
           />
         </div>
+        <Toggle
+          checked={anonymous}
+          name="anonymous"
+          onChange={(next) => {
+            setAnonymous(next);
+          }}
+          label="匿名发布"
+          description="发布帖子时匿名"
+        />
         {/* 错误提示 */}
         <div
           className="flex min-h-[20px] items-center gap-1.5"
@@ -103,15 +121,7 @@ export default function CreateForm() {
         </div>
       </div>
       <input type="hidden" name="anonymous" value={anonymous ? '1' : '0'} />
-      <Toggle
-        checked={anonymous}
-        name="anonymous"
-        onChange={(next) => {
-          setAnonymous(next);
-        }}
-        label="匿名发布"
-        description="发布帖子时匿名"
-      />
+
 
       <div className="flex justify-end gap-3 sm:gap-4">
         <Link
