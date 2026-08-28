@@ -16,7 +16,6 @@ import {
   UserCircleIcon,
   Bars3Icon,
   XMarkIcon,
-  TrophyIcon
 } from "@heroicons/react/24/outline";
 import NavLink from "@/app/ui/components/NavLink";
 
@@ -118,11 +117,10 @@ export default function SideNav() {
               href="/mainpage/profile"
               onClick={handleProfileClick}
               aria-current={isProfileActive ? "page" : undefined}
-              className={`group relative flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-paper)] ${
-                isProfileActive
+              className={`group relative flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-paper)] ${isProfileActive
                   ? "bg-[var(--color-lavender-light)] shadow"
                   : "hover:bg-[var(--color-lavender-light)]/70 hover:shadow"
-              }`}
+                }`}
             >
               {profileRipples.map((ripple) => (
                 <span
