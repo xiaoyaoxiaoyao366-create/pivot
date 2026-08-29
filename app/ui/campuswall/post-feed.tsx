@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
 import PostCard, { type PostCardProps } from '@/app/ui/components/post-card';
 import { fetchMorePosts } from '@/app/lib/actions';
 import type { PostListCursor } from '@/app/lib/types';
@@ -50,7 +50,14 @@ export default function PostFeed({
   const [isPending, startTransition] = useTransition();
   const sentinelRef = useRef<HTMLDivElement>(null);
   const loadingRef = useRef(false);
-  const columnCount = useSyncExternalStore(subscribeColumnCount, getColumnCount, () => 1);
+  // 服务端与首次水合都按 1 列渲染，避免列数不同导致 HTML 对不上
+  const [columnCount, setColumnCount] = useState(1);
+
+  useLayoutEffect(() => {
+    const update = () => setColumnCount(getColumnCount());
+    update();
+    return subscribeColumnCount(update);
+  }, []);
 
   const loadMore = useCallback(() => {
     if (!cursor || loadingRef.current) return;

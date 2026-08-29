@@ -43,7 +43,7 @@ export default function PostBody({
   const isModal = variant === 'modal';
   const anonymous = Boolean(isAnonymous);
   const displayName = anonymous ? '匿名用户' : authorNickname || '未知用户';
-  const initial = displayName.trim().charAt(0) || '匿';
+  const initial = Array.from(displayName.trim())[0] || '匿';
   const body = content?.trim() || '';
   const createdAt = toDate(createTime);
   const createdAtIso = Number.isNaN(createdAt.getTime()) ? undefined : createdAt.toISOString();
