@@ -33,6 +33,13 @@ function isNavActive(pathname: string, href: string) {
   return pathname.startsWith(`${href}/`);
 }
 
+/** 移动端顶部栏标题：由当前路径推导页面名称 */
+function getPageTitle(pathname: string): string {
+  if (isNavActive(pathname, "/mainpage/profile")) return "个人主页";
+  if (isNavActive(pathname, "/mainpage/test")) return "功能测试";
+  return navItems.find((item) => isNavActive(pathname, item.href))?.name ?? "首页";
+}
+
 export default function SideNav() {
   const { isLoggedIn, userGroup, username, nickname } = useAuth();
   const pathname = usePathname();
@@ -223,9 +230,11 @@ export default function SideNav() {
         >
           <Bars3Icon className="h-6 w-6" />
         </button>
-        <div className="min-w-0">
-          <PivotLogo size="sm" />
-        </div>
+        {/* 当前页面标题（视觉居中：两侧等宽占位） */}
+        <h1 className="min-w-0 flex-1 truncate text-center text-base font-semibold text-[var(--color-charcoal)]">
+          {getPageTitle(pathname)}
+        </h1>
+        <div className="h-11 w-11 shrink-0" aria-hidden />
       </header>
 
       {menuOpen ? (

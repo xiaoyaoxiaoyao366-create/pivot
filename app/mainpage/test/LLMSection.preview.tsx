@@ -33,11 +33,11 @@ export default function LLMSectionPreview() {
                 </label>
                 <div className="llm__row">
                   <div className="llm__field">
-                    <input
+                    <textarea
                       id={`preview-${row.id}`}
                       name="message"
-                      type="text"
                       readOnly
+                      rows={4}
                       className={`llm__input ${row.extra}`}
                       placeholder="要发给 DeepSeek 的内容"
                       defaultValue={row.state === 'success' ? '用一句很短的话问好。' : ''}
