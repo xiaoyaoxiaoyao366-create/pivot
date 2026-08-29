@@ -1,6 +1,10 @@
 import pool from '@/app/lib/db';
-import type { PostCardDB } from '@/app/lib/types';
+import type { FetchPostsResult, PostCardDB, PostListCursor } from '@/app/lib/types';
 import { searchQuerySchema } from '@/app/lib/validations';
+import { toDate } from '@/app/lib/utils';
+
+/** 校园墙每页条数；LIMIT 多取 1 条用于判断是否还有下一页 */
+export const POSTS_PAGE_SIZE = 20;
 
 /**
  * currentUserId 用于 LEFT JOIN 当前用户的点赞 / 收藏记录：
@@ -33,10 +37,23 @@ const POST_SELECT = `
   LEFT JOIN user_favorites uf ON uf.post_id = p.post_id AND uf.user_id = ?
 `;
 
+function toCursor(post: PostCardDB): PostListCursor {
+  return {
+    createTime: toDate(post.createTime).toISOString(),
+    postId: post.postId,
+  };
+}
+
+/**
+ * 校园墙帖子列表（可选搜索 + 键集分页）。
+ * query 为空或非法时返回全量时间线；cursor 有值时取该位置之后的下一页。
+ */
 export async function fetchPosts(
   currentUserId = 0,
   query = '',
-): Promise<PostCardDB[]> {
+  cursor: PostListCursor | null = null,
+  pageSize = POSTS_PAGE_SIZE,
+): Promise<FetchPostsResult> {
   const parsed = searchQuerySchema.safeParse(query);
   const safeQuery = parsed.success ? parsed.data : '';
   const hasQuery = safeQuery.length > 0;
@@ -52,18 +69,54 @@ export async function fetchPosts(
       )`
     : '';
 
+  const cursorClause = cursor
+    ? 'AND (p.create_time < ? OR (p.create_time = ? AND p.post_id < ?))'
+    : '';
+
   const params: unknown[] = [currentUserId, currentUserId];
   if (hasQuery) {
     const like = `%${safeQuery}%`;
     params.push(like, like, like, like, like, like);
   }
+  if (cursor) {
+    const cursorTime = toDate(cursor.createTime);
+    params.push(cursorTime, cursorTime, cursor.postId);
+  }
 
   try {
     const [rows] = await pool.query(
-      `${POST_SELECT} WHERE p.is_deleted = 0 ${filterClause} ORDER BY p.create_time DESC`,
+      `${POST_SELECT}
+       WHERE p.is_deleted = 0 ${filterClause} ${cursorClause}
+       ORDER BY p.create_time DESC, p.post_id DESC
+       LIMIT ${pageSize + 1}`,
       params,
     );
-    return rows as PostCardDB[];
+    const list = rows as PostCardDB[];
+    const hasMore = list.length > pageSize;
+    const posts = hasMore ? list.slice(0, pageSize) : list;
+    const last = posts[posts.length - 1];
+    return {
+      posts,
+      nextCursor: hasMore && last ? toCursor(last) : null,
+    };
+  } catch (error) {
+    console.error('数据库错误：', error);
+    throw new Error('无法获取帖子！');
+  }
+}
+
+/** 按 id 取单帖（深链打开弹窗时，帖子可能不在第一页） */
+export async function fetchPostById(
+  postId: number,
+  currentUserId = 0,
+): Promise<PostCardDB | null> {
+  try {
+    const [rows] = await pool.query(
+      `${POST_SELECT} WHERE p.is_deleted = 0 AND p.post_id = ? LIMIT 1`,
+      [currentUserId, currentUserId, postId],
+    );
+    const list = rows as PostCardDB[];
+    return list[0] ?? null;
   } catch (error) {
     console.error('数据库错误：', error);
     throw new Error('无法获取帖子！');

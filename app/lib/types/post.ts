@@ -28,3 +28,14 @@ export interface PostCardDB {
   isPraised: number;
   isFavorited: number;
 }
+
+/** 键集分页游标（createTime 用 ISO 字符串便于跨 Client/Server 序列化） */
+export interface PostListCursor {
+  createTime: string;
+  postId: number;
+}
+
+export interface FetchPostsResult {
+  posts: PostCardDB[];
+  nextCursor: PostListCursor | null;
+}

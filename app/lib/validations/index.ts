@@ -122,6 +122,15 @@ export const campusWallSearchParamsSchema = z.object({
     }),
 });
 
+/** 无限滚动加载更多帖子 */
+export const fetchMorePostsSchema = z.object({
+  cursor: z.object({
+    createTime: z.string().min(1, '游标不合法'),
+    postId: postIdSchema,
+  }),
+  query: searchQuerySchema.catch(''),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type CreatePostInput = z.infer<typeof createPostSchema>;
@@ -130,3 +139,4 @@ export type ViewPostInput = z.infer<typeof viewPostSchema>;
 export type DeletePostInput = z.infer<typeof deletePostSchema>;
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
 export type CampusWallSearchParams = z.infer<typeof campusWallSearchParamsSchema>;
+export type FetchMorePostsInput = z.infer<typeof fetchMorePostsSchema>;

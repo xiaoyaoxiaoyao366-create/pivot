@@ -1,6 +1,8 @@
-import PostCard, { PostCardProps } from "@/app/ui/components/post-card";
-import { fetchPosts, fetchUserById } from "@/app/lib/dal";
-import { getCurrentUserJWTP } from "@/auth";
+import PostFeed from '@/app/ui/campuswall/post-feed';
+import { fetchPosts, fetchPostById, fetchUserById } from '@/app/lib/dal';
+import { getCurrentUserJWTP } from '@/auth';
+import { mapPostCardForClient } from '@/app/lib/utils';
+import type { PostCardProps } from '@/app/ui/components/post-card';
 
 export default async function Table({
   query,
@@ -13,29 +15,33 @@ export default async function Table({
   const isLoggedIn = Boolean(currentUser);
   // 传入当前用户 id，查询直接带出该用户对每帖的点赞/收藏状态（未登录传 0）
   const currentUserId = currentUser?.userId ?? 0;
-  const postCards = await (fetchPosts(currentUserId, query));
+  const { posts, nextCursor } = await fetchPosts(currentUserId, query);
+
+  // 深链打开的帖子若不在第一页，单独查出并置于列表前，避免弹窗打不开
+  let pagePosts = posts;
+  if (openPostId && !posts.some((p) => p.postId === openPostId)) {
+    const opened = await fetchPostById(openPostId, currentUserId);
+    if (opened) {
+      pagePosts = [opened, ...posts];
+    }
+  }
+
   const userinfo = await fetchUserById(currentUser?.userId ?? 0);
   const userGroup = userinfo?.user_group ?? null;
   const isAdmin = userGroup === 'admin';
 
-  // nickname 由 fetchPosts/fetchFilteredPosts 的 LEFT JOIN 一次取回；
-  // 查不到用户（作者已删除等）时为 null，这里兜底成用户名或默认文案
-  const postsWithNickname: PostCardProps[] = postCards
-    ? postCards.map((post) => ({
-      ...post,
-      authorNickname: post.authorNickname || post.authorUsername || "未知用户",
-      hasAuthorQQ: Boolean(post.authorQQNumber && String(post.authorQQNumber).trim()),
-      authorQQNumber: isLoggedIn ? post.authorQQNumber : '',
-    }))
-    : [];
+  const postsWithNickname: Omit<PostCardProps, 'openPostId' | 'isAdmin'>[] = pagePosts.map(
+    (post) => mapPostCardForClient(post, isLoggedIn),
+  );
 
   return (
-    <div className="columns-1 gap-4 sm:columns-2 xl:columns-3">
-      {postsWithNickname.map((postCard) => (
-        <div key={postCard.postId} className="mb-4 break-inside-avoid">
-          <PostCard {...postCard} openPostId={openPostId} isAdmin={isAdmin} />
-        </div>
-      ))}
-    </div>
+    <PostFeed
+      key={query}
+      initialPosts={postsWithNickname}
+      initialCursor={nextCursor}
+      query={query}
+      openPostId={openPostId}
+      isAdmin={isAdmin}
+    />
   );
 }

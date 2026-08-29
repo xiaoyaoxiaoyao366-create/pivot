@@ -3,12 +3,14 @@
 import pool from '@/app/lib/db';
 import { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { revalidatePath } from 'next/cache';
-import { requireAuth, getCurrentUserJWTPid } from '@/auth';
-import { fetchUserById } from '@/app/lib/dal';
-import type { ActionResult } from '@/app/lib/types';
+import { requireAuth, getCurrentUserJWTPid, getCurrentUserJWTP } from '@/auth';
+import { fetchUserById, fetchPosts } from '@/app/lib/dal';
+import type { ActionResult, FetchPostsResult, PostListCursor } from '@/app/lib/types';
+import { mapPostCardForClient } from '@/app/lib/utils';
 import {
   createPostSchema,
   deletePostSchema,
+  fetchMorePostsSchema,
   firstIssueMessage,
   formValues,
   postIdSchema,
@@ -294,4 +296,35 @@ export async function sharePost(postId: number): Promise<ActionResult> {
       message: '分享失败',
     };
   }
+}
+
+export type FetchMorePostsResult = {
+  posts: ReturnType<typeof mapPostCardForClient>[];
+  nextCursor: PostListCursor | null;
+};
+
+/** 校园墙无限滚动：按游标拉取下一页 */
+export async function fetchMorePosts(
+  cursor: PostListCursor,
+  query = '',
+): Promise<FetchMorePostsResult> {
+  const parsed = fetchMorePostsSchema.safeParse({ cursor, query });
+  if (!parsed.success) {
+    return { posts: [], nextCursor: null };
+  }
+
+  const currentUser = await getCurrentUserJWTP();
+  const isLoggedIn = Boolean(currentUser);
+  const currentUserId = currentUser?.userId ?? 0;
+
+  const result: FetchPostsResult = await fetchPosts(
+    currentUserId,
+    parsed.data.query,
+    parsed.data.cursor,
+  );
+
+  return {
+    posts: result.posts.map((post) => mapPostCardForClient(post, isLoggedIn)),
+    nextCursor: result.nextCursor,
+  };
 }
