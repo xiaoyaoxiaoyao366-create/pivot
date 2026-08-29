@@ -33,42 +33,35 @@ const POST_SELECT = `
   LEFT JOIN user_favorites uf ON uf.post_id = p.post_id AND uf.user_id = ?
 `;
 
-export async function fetchPosts(currentUserId = 0): Promise<PostCardDB[] | null> {
-  try {
-    const [rows] = await pool.query(
-      `${POST_SELECT} WHERE p.is_deleted = 0 ORDER BY p.create_time DESC`,
-      [currentUserId, currentUserId],
-    );
-    return rows as PostCardDB[];
-  } catch (error) {
-    console.error('数据库错误：', error);
-    throw new Error('无法获取帖子！');
-  }
-}
-
-export async function fetchFilteredPosts(query: string, currentUserId = 0): Promise<PostCardDB[] | null> {
+export async function fetchPosts(
+  currentUserId = 0,
+  query = '',
+): Promise<PostCardDB[]> {
   const parsed = searchQuerySchema.safeParse(query);
-  if (!parsed.success) {
-    return [];
+  const safeQuery = parsed.success ? parsed.data : '';
+  const hasQuery = safeQuery.length > 0;
+
+  const filterClause = hasQuery
+    ? `AND (
+        p.title LIKE ? OR
+        u.username LIKE ? OR
+        u.nickname LIKE ? OR
+        u.user_qq_number LIKE ? OR
+        p.content LIKE ? OR
+        p.post_type LIKE ?
+      )`
+    : '';
+
+  const params: unknown[] = [currentUserId, currentUserId];
+  if (hasQuery) {
+    const like = `%${safeQuery}%`;
+    params.push(like, like, like, like, like, like);
   }
-  const safeQuery = parsed.data;
 
   try {
     const [rows] = await pool.query(
-      `
-      ${POST_SELECT}
-      WHERE
-        p.is_deleted = 0 AND (
-          p.title LIKE ? OR
-          u.username LIKE ? OR
-          u.nickname LIKE ? OR
-          u.user_qq_number LIKE ? OR
-          p.content LIKE ? OR
-          p.post_type LIKE ?
-        )
-      ORDER BY p.create_time DESC
-      `,
-      [currentUserId, currentUserId, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`, `%${safeQuery}%`],
+      `${POST_SELECT} WHERE p.is_deleted = 0 ${filterClause} ORDER BY p.create_time DESC`,
+      params,
     );
     return rows as PostCardDB[];
   } catch (error) {

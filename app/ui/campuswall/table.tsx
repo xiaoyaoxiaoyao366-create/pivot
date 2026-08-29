@@ -1,5 +1,5 @@
 import PostCard, { PostCardProps } from "@/app/ui/components/post-card";
-import { fetchPosts, fetchFilteredPosts, fetchUserById } from "@/app/lib/dal";
+import { fetchPosts, fetchUserById } from "@/app/lib/dal";
 import { getCurrentUserJWTP } from "@/auth";
 
 export default async function Table({
@@ -13,9 +13,7 @@ export default async function Table({
   const isLoggedIn = Boolean(currentUser);
   // 传入当前用户 id，查询直接带出该用户对每帖的点赞/收藏状态（未登录传 0）
   const currentUserId = currentUser?.userId ?? 0;
-  const postCards = await (query
-    ? fetchFilteredPosts(query, currentUserId)
-    : fetchPosts(currentUserId));
+  const postCards = await (fetchPosts(currentUserId, query));
   const userinfo = await fetchUserById(currentUser?.userId ?? 0);
   const userGroup = userinfo?.user_group ?? null;
   const isAdmin = userGroup === 'admin';
