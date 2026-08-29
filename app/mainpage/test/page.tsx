@@ -2,7 +2,7 @@ import LLMSection from './LLMSection';
 
 export default function TestPage() {
   return (
-    <div className="flex flex-col items-center justify-center h-screen">
+    <div className="mx-auto w-full max-w-2xl min-w-0 pt-2 md:pt-4">
       <LLMSection />
     </div>
   );

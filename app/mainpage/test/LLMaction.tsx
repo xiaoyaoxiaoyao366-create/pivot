@@ -10,7 +10,7 @@ export async function POST_LLM(message: string) {
 
   const completion = await openai.chat.completions.create({
     messages: [
-      { role: 'system', content: '你是一个分类助手，根据输入来判断' },
+      { role: 'system', content: '你是一个分类助手，请你判断输入的类型，每次只输出两个字' },
       { role: 'user', content: message },
     ],
     model: process.env.LLM_MODEL as string,
