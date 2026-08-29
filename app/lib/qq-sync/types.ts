@@ -6,10 +6,16 @@
  * 等待管理员确认后导入数据库（当前阶段不直接操作数据库）。
  */
 
-/** 暂存的帖子：字段与 post_cards 表一一对应（post_id 由数据库自增，导入时生成） */
+/**
+ * 暂存的帖子：一条 QQ 消息 = 一篇帖子。字段与 post_cards 表对应
+ * （post_id 由数据库自增，导入时生成）。导入时会按 authorId（QQ 号）
+ * 自动补建 users 行，使昵称 / QQ 号能被 LEFT JOIN 带出。
+ */
 export interface PendingPost {
-  /** post_cards.author_id 为 varchar(45)，机器人导入统一写 'qq_bot' */
+  /** 发送者 QQ 号（原始数据 senderUin），导入后作为 post_cards.author_id */
   authorId: string;
+  /** 发送者 QQ 昵称（原始数据 sendMemberName / sendNickName），建 users 行用 */
+  authorNickname: string;
   title: string;
   content: string;
   /** 分类名，对应 post_cards.post_type */
@@ -22,7 +28,7 @@ export interface PendingPost {
   isDeleted: 0;
   isAnonymous: 0;
   imgsUrl: null;
-  /** DATETIME，ISO 字符串 */
+  /** 消息发送时间（聊天记录原数据），ISO 字符串 */
   createTime: string;
   /** 暂存元数据（导入数据库时丢弃） */
   meta: {
@@ -73,11 +79,13 @@ export interface SyncRunSummary {
   error?: string;
 }
 
-/** QCE /api/messages/fetch 返回的消息（字段做宽容处理） */
+/**
+ * 归一化后的群消息（由 qce-client 从原始 NTQQ 记录转换而来）。
+ * sender.uin 为发送者 QQ 号（senderUin），sender.name 为群名片或 QQ 昵称。
+ */
 export interface QceMessage {
   id: string;
   timestamp: number;
-  time?: string;
   sender?: {
     uin?: string;
     name?: string;

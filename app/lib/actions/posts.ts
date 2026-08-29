@@ -15,6 +15,135 @@ import {
   sharePostSchema,
   viewPostSchema,
 } from '@/app/lib/validations';
+import { requireAdminApi } from '@/app/lib/qq-sync/guard';
+import { deletePendingPosts, getPendingPosts } from '@/app/lib/qq-sync/storage';
+import type { PendingPost } from '@/app/lib/qq-sync/types';
+
+/**
+ * 把暂存 JSON（data/qq-sync/pending-posts.json）中的帖子导入 post_cards 表。
+ * 仅管理员可调用；逐条插入，成功的条目从暂存区移除，失败的保留待重试。
+ */
+export async function importPendingPosts(): Promise<{
+  success: boolean;
+  message: string;
+  imported: number;
+  failed: number;
+}> {
+  const guard = await requireAdminApi();
+  if (!guard.ok) {
+    return { success: false, message: guard.message, imported: 0, failed: 0 };
+  }
+
+  const posts = await getPendingPosts();
+  if (posts.length === 0) {
+    return { success: true, message: '暂存区为空，没有可导入的帖子', imported: 0, failed: 0 };
+  }
+
+  let imported = 0;
+  let failed = 0;
+  const importedIds: string[] = [];
+
+  for (const post of posts) {
+    if (await insertPendingPost(post)) {
+      imported += 1;
+      importedIds.push(post.meta.messageIds[0]);
+    } else {
+      failed += 1;
+    }
+  }
+
+  if (importedIds.length > 0) {
+    await deletePendingPosts(importedIds);
+    revalidatePath('/mainpage/campuswall');
+  }
+
+  const parts = [`成功导入 ${imported} 篇帖子`];
+  if (failed > 0) parts.push(`${failed} 篇失败（已保留在暂存区）`);
+  return { success: failed === 0, message: parts.join('，'), imported, failed };
+}
+
+/**
+ * 按发送者 QQ 号补建 users 行（昵称 / QQ 号 / 头像），幂等：
+ * 先按 user_qq_number 找已有用户，没有则新建（id 走自增主键），
+ * 已存在则刷新昵称与头像。返回 users.id 供 post_cards.author_id 使用。
+ * 注意 users.id 是 INT（上限约 21.4 亿），装不下 10 位 QQ 号，
+ * 所以 QQ 号只存 user_qq_number（BIGINT），不能当主键。
+ */
+async function upsertQqUser(post: PendingPost): Promise<number> {
+  const uin = Number(post.authorId);
+  if (!Number.isInteger(uin) || uin <= 0) return 0;
+
+  const [existing] = await pool.query<RowDataPacket[]>(
+    'SELECT id FROM users WHERE user_qq_number = ? LIMIT 1',
+    [uin],
+  );
+  if (existing.length > 0) {
+    const userId = existing[0].id as number;
+    await pool.query('UPDATE users SET nickname = ?, avatar = ? WHERE id = ?', [
+      post.authorNickname || `QQ用户${post.authorId}`,
+      `https://q1.qlogo.cn/g?b=qq&nk=${post.authorId}&s=640`,
+      userId,
+    ]);
+    return userId;
+  }
+
+  // 密码写入随机值（非 bcrypt 哈希），该账号无法用于登录，仅供展示作者信息
+  const password = `qq-import:${crypto.randomUUID()}`;
+  const [result] = await pool.query(
+    `INSERT INTO users
+      (username, password, user_qq_number, nickname, avatar, user_group, create_time)
+     VALUES (?, ?, ?, ?, ?, 'normal', NOW())
+     ON DUPLICATE KEY UPDATE nickname = VALUES(nickname), avatar = VALUES(avatar)`,
+    [
+      `qq_${post.authorId}`,
+      password,
+      uin,
+      post.authorNickname || `QQ用户${post.authorId}`,
+      `https://q1.qlogo.cn/g?b=qq&nk=${post.authorId}&s=640`,
+    ],
+  );
+  // ON DUPLICATE KEY 命中已有 username（同 QQ 号）时没有 insertId，再查一次
+  if ((result as ResultSetHeader).insertId > 0) {
+    return (result as ResultSetHeader).insertId;
+  }
+  const [row] = await pool.query<RowDataPacket[]>(
+    'SELECT id FROM users WHERE user_qq_number = ? LIMIT 1',
+    [uin],
+  );
+  return row.length > 0 ? (row[0].id as number) : 0;
+}
+
+async function insertPendingPost(post: PendingPost): Promise<boolean> {
+  try {
+    const authorId = await upsertQqUser(post);
+    const [result] = await pool.query(
+      `INSERT INTO post_cards
+        (author_id, title, content, post_type, view_count, praise_count,
+         favorite_count, comment_count, share_count, is_deleted, is_anonymous,
+         imgs_url, create_time)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        authorId,
+        post.title,
+        post.content,
+        post.postType,
+        post.viewCount,
+        post.praiseCount,
+        post.favoriteCount,
+        post.commentCount,
+        post.shareCount,
+        post.isDeleted,
+        post.isAnonymous,
+        post.imgsUrl,
+        new Date(post.createTime),
+      ],
+    );
+    return (result as ResultSetHeader).affectedRows === 1;
+  } catch (error) {
+    console.error('[qq-sync] 导入帖子失败:', post.title, error);
+    return false;
+  }
+}
 
 export async function createPost(formData: FormData): Promise<ActionResult> {
   await requireAuth();

@@ -67,7 +67,7 @@ export async function getQceLoginStatus(): Promise<{ online: boolean; uin?: stri
 export async function fetchAllGroups(): Promise<QceGroup[]> {
   const groups: QceGroup[] = [];
   let page = 1;
-  for (;;) {
+  for (; ;) {
     const data = await qceRequest<{
       groups: QceGroup[];
       hasNext: boolean;
@@ -81,10 +81,47 @@ export async function fetchAllGroups(): Promise<QceGroup[]> {
   return groups;
 }
 
-interface FetchMessagesResponse {
-  messages: QceMessage[];
-  totalCount: number;
-  hasNext: boolean;
+/** QCE /api/messages/fetch 返回的原始 NTQQ 消息记录（宽容处理） */
+interface RawNtqqMessage {
+  msgId?: string;
+  /** 秒级时间戳（字符串） */
+  msgTime?: string | number;
+  msgType?: number;
+  /** 发送者 QQ 号 */
+  senderUin?: string;
+  senderUid?: string;
+  sendNickName?: string;
+  sendMemberName?: string;
+  elements?: Array<{
+    textElement?: { content?: string } | null;
+    grayTipElement?: { revokeElement?: unknown } | null;
+  } | null>;
+}
+
+/**
+ * 原始 NTQQ 记录 → 归一化消息。
+ * msgType=5 是灰条（撤回提示、入群提示等系统消息），单独标记。
+ */
+function normalizeMessage(raw: RawNtqqMessage): QceMessage {
+  const text = (raw.elements ?? [])
+    .map((element) => element?.textElement?.content ?? '')
+    .filter(Boolean)
+    .join('');
+  const recalled = (raw.elements ?? []).some(
+    (element) => element?.grayTipElement?.revokeElement != null,
+  );
+  return {
+    id: raw.msgId ?? `${raw.msgTime}_${raw.senderUin ?? raw.senderUid}_${text.slice(0, 20)}`,
+    timestamp: Number(raw.msgTime ?? 0) * 1000,
+    sender: {
+      uin: raw.senderUin,
+      name: raw.sendMemberName || raw.sendNickName || raw.senderUid || '未知',
+    },
+    type: String(raw.msgType ?? ''),
+    content: { text },
+    recalled,
+    system: raw.msgType === 5,
+  };
 }
 
 /**
@@ -98,20 +135,23 @@ export async function fetchGroupMessages(
 ): Promise<QceMessage[]> {
   const messages: QceMessage[] = [];
   let page = 1;
-  for (;;) {
-    const data = await qceRequest<FetchMessagesResponse>('/api/messages/fetch', {
-      method: 'POST',
-      body: JSON.stringify({
-        peer: { chatType: 2, peerUid: groupCode, peerUin: groupCode, guildId: '' },
-        page,
-        limit: 500,
-        filter: { startTime: startTimeMs, endTime: endTimeMs },
-      }),
-    });
-    messages.push(...(data.messages ?? []));
+  for (; ;) {
+    const data = await qceRequest<{ messages: RawNtqqMessage[]; hasNext: boolean }>(
+      '/api/messages/fetch',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          peer: { chatType: 2, peerUid: groupCode, peerUin: groupCode, guildId: '' },
+          page,
+          limit: 200,
+          filter: { startTime: startTimeMs, endTime: endTimeMs },
+        }),
+      },
+    );
+    messages.push(...(data.messages ?? []).map(normalizeMessage));
     if (!data.hasNext) break;
     page += 1;
-    if (page > 100) break; // 防御：单群单次最多 5 万条
+    if (page > 100) break; // 防御：单群单次最多 2 万条
   }
   return messages;
 }

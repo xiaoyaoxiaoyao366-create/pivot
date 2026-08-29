@@ -26,9 +26,18 @@ interface SyncStatus {
   llmConfigured: boolean;
 }
 
+interface SyncGroup {
+  groupCode: string;
+  groupName: string;
+  memberCount: number | null;
+  included: boolean;
+}
+
 export default function QqSyncPanel() {
   const [categories, setCategories] = useState<QqCategory[]>([]);
   const [status, setStatus] = useState<SyncStatus | null>(null);
+  const [groups, setGroups] = useState<SyncGroup[] | null>(null);
+  const [groupSearch, setGroupSearch] = useState('');
   const [newName, setNewName] = useState('');
   const [newPage, setNewPage] = useState<QqCategory['page']>('campuswall');
   const [message, setMessage] = useState('');
@@ -36,9 +45,10 @@ export default function QqSyncPanel() {
 
   const load = useCallback(async () => {
     try {
-      const [categoriesRes, statusRes] = await Promise.all([
+      const [categoriesRes, statusRes, groupsRes] = await Promise.all([
         fetch('/api/qq-sync/categories'),
         fetch('/api/qq-sync/run'),
+        fetch('/api/qq-sync/groups'),
       ]);
       if (!categoriesRes.ok || !statusRes.ok) {
         setMessage('加载失败，请确认已用管理员账号登录');
@@ -46,12 +56,17 @@ export default function QqSyncPanel() {
       }
       setCategories(((await categoriesRes.json()) as { categories: QqCategory[] }).categories);
       setStatus((await statusRes.json()) as SyncStatus);
+      // QCE 不在线时群列表拿不到，仅提示，不影响其余数据展示
+      if (groupsRes.ok) {
+        setGroups(((await groupsRes.json()) as { groups: SyncGroup[] }).groups);
+      }
     } catch {
       setMessage('加载失败，请检查网络');
     }
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 挂载时加载一次管理数据
     void load();
   }, [load]);
 
@@ -108,6 +123,23 @@ export default function QqSyncPanel() {
     if (ok) await load();
   };
 
+  const handleToggleGroup = async (groupCode: string, include: boolean) => {
+    // 乐观更新，失败时回读
+    setGroups((prev) =>
+      prev ? prev.map((g) => (g.groupCode === groupCode ? { ...g, included: include } : g)) : prev,
+    );
+    const ok = await request(
+      '/api/qq-sync/groups',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ groupCode, include }),
+      },
+      include ? '已加入同步白名单' : '已从同步白名单移除',
+    );
+    if (!ok) await load();
+  };
+
   const handleRunNow = async () => {
     const ok = await request(
       '/api/qq-sync/run',
@@ -115,6 +147,21 @@ export default function QqSyncPanel() {
       '同步完成，结果已写入暂存 JSON',
     );
     if (ok) await load();
+  };
+
+  const handleImport = async () => {
+    setBusy(true);
+    setMessage('');
+    try {
+      const response = await fetch('/api/qq-sync/import', { method: 'POST' });
+      const body = await response.json().catch(() => ({}));
+      setMessage(body.message || '导入失败');
+      if (body.imported > 0) await load();
+    } catch {
+      setMessage('导入失败，请检查网络');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -125,17 +172,27 @@ export default function QqSyncPanel() {
             QQ 群聊同步
           </h2>
           <p className="mt-1 text-xs text-[var(--color-muted)]">
-            定时任务每 30 分钟抓取群聊消息，由大模型分类后暂存为 post_cards 格式 JSON，等待导入数据库。
+            定时任务每 5 分钟抓取白名单群聊消息，由大模型分类后暂存为 post_cards 格式 JSON，等待导入数据库。
           </p>
         </div>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void handleRunNow()}
-          className="h-9 shrink-0 cursor-pointer rounded-xl bg-[var(--color-brand-purple)] px-3 text-xs font-medium text-white transition-all hover:bg-[var(--color-brand-deep-purple)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {busy ? '处理中…' : '立即同步'}
-        </button>
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="button"
+            disabled={busy || !status || status.pendingCount === 0}
+            onClick={() => void handleImport()}
+            className="h-9 cursor-pointer rounded-xl bg-white px-3 text-xs font-medium text-[var(--color-charcoal)] ring-1 ring-slate-200 transition-all hover:ring-[var(--color-brand-purple)]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            导入数据库
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleRunNow()}
+            className="h-9 cursor-pointer rounded-xl bg-[var(--color-brand-purple)] px-3 text-xs font-medium text-white transition-all hover:bg-[var(--color-brand-deep-purple)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {busy ? '处理中…' : '立即同步'}
+          </button>
+        </div>
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2 text-xs text-[var(--color-muted)]">
@@ -151,6 +208,60 @@ export default function QqSyncPanel() {
             ? new Date(status.lastRunAt).toLocaleString('zh-CN', { hour12: false })
             : '尚未运行'}
         </span>
+      </div>
+
+      <div className="mt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-medium text-[var(--color-charcoal)]">
+            同步群聊（勾选要拉取的公开信息群）
+          </h3>
+          <span className="text-[10px] text-[var(--color-muted)]">
+            已选 {groups?.filter((g) => g.included).length ?? 0} / {groups?.length ?? 0} 个群
+          </span>
+        </div>
+        {groups === null ? (
+          <p className="mt-2 text-xs text-[var(--color-muted)]">
+            群列表加载中…（需要 QCE 在线）
+          </p>
+        ) : (
+          <>
+            <input
+              value={groupSearch}
+              onChange={(event) => setGroupSearch(event.target.value)}
+              placeholder="搜索群名过滤"
+              className="mt-2 block w-full rounded-xl border border-slate-200 bg-[#F9FAFB] px-3 py-1.5 text-xs text-[#1F2937] outline-none transition-all focus:border-[var(--color-brand-purple)] focus:bg-white focus:ring-2 focus:ring-[var(--color-brand-purple)]/20"
+            />
+            <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto pr-1">
+              {groups
+                .filter((group) =>
+                  group.groupName.toLowerCase().includes(groupSearch.trim().toLowerCase()),
+                )
+                .map((group) => (
+                  <li key={group.groupCode}>
+                    <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition-colors hover:bg-[var(--color-lavender-light)]/50">
+                      <input
+                        type="checkbox"
+                        checked={group.included}
+                        disabled={busy}
+                        onChange={(event) =>
+                          void handleToggleGroup(group.groupCode, event.target.checked)
+                        }
+                        className="h-3.5 w-3.5 cursor-pointer accent-[var(--color-brand-purple)]"
+                      />
+                      <span className="flex-1 truncate text-[var(--color-charcoal)]">
+                        {group.groupName}
+                      </span>
+                      {group.memberCount !== null ? (
+                        <span className="shrink-0 text-[10px] text-[var(--color-muted)]">
+                          {group.memberCount}人
+                        </span>
+                      ) : null}
+                    </label>
+                  </li>
+                ))}
+            </ul>
+          </>
+        )}
       </div>
 
       <div className="mt-4">

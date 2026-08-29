@@ -6,10 +6,10 @@ import { runQqSync } from './collector';
  *
  * 环境变量：
  *   QQ_SYNC_ENABLED  设为 'false' 可整体关闭定时任务
- *   QQ_SYNC_INTERVAL_MS  轮询间隔，默认 30 分钟（主要用于测试）
+ *   QQ_SYNC_INTERVAL_MS  轮询间隔，默认 5 分钟（可自行调整）
  */
 
-const INTERVAL_MS = Number(process.env.QQ_SYNC_INTERVAL_MS) || 30 * 60 * 1000;
+const INTERVAL_MS = Number(process.env.QQ_SYNC_INTERVAL_MS) || 5 * 60 * 1000;
 
 export function startQqSyncScheduler(): void {
   // 开发热重载会把 register() 执行多次，用全局标记保证只挂一个定时器

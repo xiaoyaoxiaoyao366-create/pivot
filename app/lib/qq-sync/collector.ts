@@ -4,6 +4,7 @@ import {
   appendPendingPosts,
   getCategories,
   getPendingPosts,
+  getSyncGroups,
   getSyncState,
   saveSyncState,
 } from './storage';
@@ -30,30 +31,19 @@ function isUsableMessage(message: QceMessage): boolean {
 function buildPost(
   group: { groupCode: string; groupName: string },
   category: QqCategory,
-  messages: QceMessage[],
+  message: QceMessage,
 ): PendingPost {
-  const lines = messages.map((message) => {
-    const sender = message.sender?.name || message.sender?.nickname || '未知';
-    const time = new Date(message.timestamp).toLocaleTimeString('zh-CN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Asia/Shanghai',
-    });
-    return `[${time}] ${sender}：${(message.content?.text || '').trim()}`;
-  });
-
-  const dateLabel = new Date(messages[0].timestamp).toLocaleDateString('zh-CN', {
-    month: 'numeric',
-    day: 'numeric',
-    timeZone: 'Asia/Shanghai',
-  });
-  // post_cards.title 为 varchar(45)，控制标题长度
-  const title = `${group.groupName}｜${category.name} ${dateLabel}`.slice(0, 45);
+  const text = (message.content?.text || '').trim();
+  // 标题取正文前 30 字；正文太短时用「群名｜分类」兜底
+  const title =
+    text.length > 0 ? text.replace(/\s+/g, ' ').slice(0, 30) : `${group.groupName}｜${category.name}`;
 
   return {
-    authorId: 'qq_bot',
+    // author_id 用发送者 QQ 号，导入时会自动补建对应 users 行
+    authorId: message.sender?.uin || '0',
+    authorNickname: message.sender?.name || '未知用户',
     title,
-    content: lines.join('\n'),
+    content: text,
     postType: category.name,
     viewCount: 0,
     praiseCount: 0,
@@ -63,12 +53,13 @@ function buildPost(
     isDeleted: 0,
     isAnonymous: 0,
     imgsUrl: null,
-    createTime: new Date().toISOString(),
+    // 帖子创建时间 = 聊天记录里的消息发送时间
+    createTime: new Date(message.timestamp).toISOString(),
     meta: {
       source: 'qq_group',
       groupId: group.groupCode,
       groupName: group.groupName,
-      messageIds: messages.map((message) => message.id),
+      messageIds: [message.id],
       classifiedAt: new Date().toISOString(),
       page: category.page,
     },
@@ -103,12 +94,18 @@ export async function runQqSync(): Promise<SyncRunSummary> {
       return summary;
     }
 
-    // 2. 拉取所有群聊的增量消息
-    const [groups, state, categories] = await Promise.all([
+    // 2. 拉取白名单群聊的增量消息（只同步管理员勾选的公开信息群）
+    const [allGroups, state, categories, allowedGroups] = await Promise.all([
       fetchAllGroups(),
       getSyncState(),
       getCategories(),
+      getSyncGroups(),
     ]);
+    const groups = allGroups.filter((group) => allowedGroups.includes(group.groupCode));
+    if (groups.length === 0) {
+      summary.skipped = '未勾选任何同步群（请在设置页选择要同步的群聊）';
+      return summary;
+    }
     const startTime = state.lastRunAt;
     const endTime = Date.now();
     const processed = new Set(state.processedIds);
@@ -151,7 +148,7 @@ export async function runQqSync(): Promise<SyncRunSummary> {
       if (category !== 'ignore') summary.classified += 1;
     });
 
-    // 4. 按「群 × 分类」聚合成 post_cards 结构并写入暂存 JSON
+    // 4. 一条消息 = 一篇帖子，生成 post_cards 结构并写入暂存 JSON
     const pendingPosts = await getPendingPosts();
     const existingMessageIds = new Set(
       pendingPosts.flatMap((post) => post.meta.messageIds),
@@ -159,25 +156,14 @@ export async function runQqSync(): Promise<SyncRunSummary> {
     const newPosts: PendingPost[] = [];
 
     for (const item of collected) {
-      const buckets = new Map<string, QceMessage[]>();
       for (const message of item.messages) {
-        const category = assignments.get(message.id);
-        if (!category || category === 'ignore') continue;
+        const categoryName = assignments.get(message.id);
+        if (!categoryName || categoryName === 'ignore') continue;
         if (existingMessageIds.has(message.id)) continue;
-        const bucket = buckets.get(category);
-        if (bucket) {
-          bucket.push(message);
-        } else {
-          buckets.set(category, [message]);
-        }
-      }
-
-      for (const [categoryName, messages] of buckets) {
         const category =
           categories.find((item) => item.name === categoryName) ??
           ({ name: categoryName, page: 'campuswall' } as QqCategory);
-        messages.sort((a, b) => a.timestamp - b.timestamp);
-        newPosts.push(buildPost(item, category, messages));
+        newPosts.push(buildPost(item, category, message));
       }
     }
 

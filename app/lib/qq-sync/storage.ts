@@ -18,6 +18,7 @@ const DATA_DIR = path.join(process.cwd(), 'data', 'qq-sync');
 const CATEGORIES_FILE = path.join(DATA_DIR, 'categories.json');
 const PENDING_POSTS_FILE = path.join(DATA_DIR, 'pending-posts.json');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
+const GROUPS_FILE = path.join(DATA_DIR, 'groups.json');
 
 export const DEFAULT_CATEGORIES: QqCategory[] = [
   { name: '二手交易', page: 'resources' },
@@ -134,6 +135,32 @@ export async function deletePendingPosts(messageIds: string[]): Promise<number> 
     });
     return removed;
   });
+}
+
+// ---------- 同步群白名单 ----------
+
+/**
+ * 允许同步的群号列表（data/qq-sync/groups.json）。
+ * 只拉取白名单里的群（如二手、代取等公开信息群），
+ * 管理员在设置页勾选维护；空列表表示全部不同步。
+ */
+export async function getSyncGroups(): Promise<string[]> {
+  const file = await readJson<{ updatedAt: string; groupCodes: string[] }>(GROUPS_FILE, {
+    updatedAt: '',
+    groupCodes: [],
+  });
+  return file.groupCodes;
+}
+
+export async function setSyncGroups(groupCodes: string[]): Promise<string[]> {
+  const unique = [...new Set(groupCodes)];
+  await enqueue(() =>
+    writeJson(GROUPS_FILE, {
+      updatedAt: new Date().toISOString(),
+      groupCodes: unique,
+    }),
+  );
+  return unique;
 }
 
 // ---------- 同步游标 ----------
