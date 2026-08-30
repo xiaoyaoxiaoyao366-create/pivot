@@ -11,10 +11,12 @@ export async function handleLearnMessages() {
     const messages = data.messages;
 
     let count = 0;
-    messages.forEach((msg: { type: string; time: number; sender: { name: string }; content: { text: string } }) => {
-      if (msg.type == 'reply') {
+    messages.forEach((msg: any) => {
+      if (msg.system === false && msg.type !== 'forward'
+        && msg.type === 'reply'
+      ) {
         count++;
-        console.log(`\n在${dayjs(msg.time).format('YYYY-MM-DD HH:mm:ss')}\n【${msg.sender.name}】 ${msg.content.text}`);
+        console.log(`【${msg.sender.name}】 ${msg.content.text}`);
       }
     });
     console.log('↓Count');

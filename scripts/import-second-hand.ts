@@ -1,0 +1,346 @@
+/**
+ * 从 QQ 群聊导出 JSON 中提取二手物品买卖帖子并入库。
+ *
+ * 用法：
+ *   pnpm import:second-hand              正式运行（写数据库）
+ *   pnpm import:second-hand -- --dry-run 只打印结果，不写数据库
+ *
+ * 流程：预过滤（丢系统消息/纯图片消息）-> 批量 LLM 判断并抽取
+ *       -> 按 uin 补建 users 用户 -> 写入 second_hand_posts 表
+ */
+
+import './load-env';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import OpenAI from 'openai';
+import bcrypt from 'bcryptjs';
+import type { RowDataPacket, ResultSetHeader } from 'mysql2';
+import pool from '../app/lib/db';
+
+const DRY_RUN = process.argv.includes('--dry-run');
+const BATCH_SIZE = 20;
+const CONCURRENCY = 5;
+
+const POST_TYPES = [
+  '学习资料',
+  '生活用品',
+  '电子产品',
+  '服饰鞋包',
+  '交通工具',
+  '健身运动',
+  '其他',
+] as const;
+
+// ---------- 1. 文字提取与预过滤 ----------
+
+interface Candidate {
+  id: string;
+  uin: string;
+  nickname: string;
+  time: string;
+  text: string;
+}
+
+/** 递归提取一条消息（含 forward 嵌套消息）中的纯文字内容 */
+function extractText(msg: any): string {
+  const parts: string[] = [];
+  for (const el of msg?.content?.elements ?? []) {
+    if (el.type === 'text' && typeof el.data?.text === 'string') {
+      parts.push(el.data.text.trim());
+    } else if (el.type === 'forward') {
+      for (const sub of el.data?.messages ?? []) {
+        const subText = extractText(sub);
+        if (subText) {
+          const senderName = sub?.sender?.name ?? '';
+          parts.push(senderName ? `${senderName}: ${subText}` : subText);
+        }
+      }
+    }
+    // reply / image / video 等元素不含新文字，跳过
+  }
+  return parts.filter(Boolean).join('\n');
+}
+// 输入jsonPath，输出Candidate数组
+function collectCandidates(jsonPath: string): Candidate[] {
+  const data = JSON.parse(fs.readFileSync(jsonPath, 'utf-8'));
+  const candidates: Candidate[] = [];
+  let droppedSystem = 0;
+  let droppedNoText = 0;
+
+  for (const msg of data.messages ?? []) {
+    if (msg.system === true) {
+      droppedSystem++;
+      continue;
+    }
+    const text = extractText(msg);
+    if (!text) {
+      droppedNoText++;
+      continue;
+    }
+    const uin = msg.sender?.uin;
+    if (!uin) {
+      droppedNoText++;
+      continue;
+    }
+    candidates.push({
+      id: msg.id,
+      uin: String(uin),
+      nickname: msg.sender?.name ?? '',
+      time: msg.time,
+      text,
+    });
+  }
+
+  console.log(
+    `预过滤完成：候选 ${candidates.length} 条，丢弃系统消息 ${droppedSystem} 条，丢弃无文字消息 ${droppedNoText} 条`,
+  );
+  return candidates;
+}
+
+// ---------- 2. LLM 批量判断与抽取 ----------
+
+interface LlmResult {
+  index: number;
+  isSecondHand: boolean;
+  itemName: string | null;
+  sellingType: '求购' | '出售' | null;
+  priceYuan: number | null;
+  postType: (typeof POST_TYPES)[number] | null;
+}
+
+const SYSTEM_PROMPT = `你是校园二手交易群的消息分析助手。给你一批编号的群消息，请逐条判断并抽取信息。
+
+判断规则：
+1. 只收录单纯的二手物品买卖帖子（出售或求购实体物品）。
+2. 以下内容一律不算二手帖：代拿代取、代课、代刷网课、代跑、求租/出租房屋、拼车、兼职招聘、广告、闲聊、提问、组队等。
+3. 必须能从文字中确定具体的物品名称才算二手帖；物品不明的（如"出闲置，看图"且文字中没有物品信息）不算。
+
+对每条消息输出：
+- index: 消息编号（原样返回）
+- isSecondHand: 是否二手物品买卖帖
+- itemName: 物品名称（简洁名词，如"收纳支架""高等数学教材"），非二手帖或无法确定时为 null
+- sellingType: "求购" 或 "出售"，无法判断时默认 "出售"，非二手帖为 null
+- priceYuan: 价格（元，数字）。"2r"表示2元，"面议"/"自带价"/未提及价格时为 null，非二手帖为 null
+- postType: 物品类型，只能是以下之一：${POST_TYPES.join('、')}。非二手帖为 null
+
+只输出 JSON，格式：{"results": [...]}`;
+
+function parseLlmResults(raw: string | null | undefined, batchSize: number): LlmResult[] | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    const arr = parsed.results ?? parsed;
+    if (!Array.isArray(arr)) return null;
+    return arr
+      .filter((r: any) => typeof r?.index === 'number')
+      .map((r: any) => ({
+        index: r.index,
+        isSecondHand: r.isSecondHand === true,
+        itemName: typeof r.itemName === 'string' && r.itemName.trim() ? r.itemName.trim() : null,
+        sellingType: r.sellingType === '求购' || r.sellingType === '出售' ? r.sellingType : null,
+        priceYuan:
+          typeof r.priceYuan === 'number' && Number.isFinite(r.priceYuan) && r.priceYuan >= 0
+            ? r.priceYuan
+            : null,
+        postType: POST_TYPES.includes(r.postType) ? r.postType : null,
+      }));
+  } catch {
+    return null;
+  }
+}
+
+async function callLlm(openai: OpenAI, userContent: string): Promise<string | null | undefined> {
+  const completion = await openai.chat.completions.create({
+    model: process.env.LLM_MODEL as string,
+    stream: false,
+    response_format: { type: 'json_object' },
+    messages: [
+      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'user', content: userContent },
+    ],
+  });
+  return completion.choices[0]?.message?.content;
+}
+
+function buildUserContent(batch: { localIndex: number; text: string }[]): string {
+  return batch.map((c) => `【${c.localIndex}】\n${c.text}`).join('\n\n');
+}
+
+/** 判断一批消息；失败重试一次，再失败降级为逐条调用 */
+async function classifyBatch(openai: OpenAI, batch: Candidate[]): Promise<LlmResult[]> {
+  const payload = batch.map((c, i) => ({ localIndex: i, text: c.text }));
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const raw = await callLlm(openai, buildUserContent(payload));
+      const results = parseLlmResults(raw, batch.length);
+      if (results) return results;
+      console.warn(`批次解析失败（第 ${attempt + 1} 次），${attempt === 0 ? '重试' : '降级逐条处理'}`);
+    } catch (error) {
+      console.warn(`批次调用失败（第 ${attempt + 1} 次）：`, error);
+    }
+  }
+
+  if (batch.length === 1) return [];
+  const settled = await Promise.all(
+    batch.map(async (c, i) => {
+      try {
+        const raw = await callLlm(openai, buildUserContent([{ localIndex: i, text: c.text }]));
+        return parseLlmResults(raw, 1) ?? [];
+      } catch {
+        return [];
+      }
+    }),
+  );
+  return settled.flat();
+}
+
+/** 简单并发池 */
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        results[i] = await fn(items[i]);
+      }
+    }),
+  );
+  return results;
+}
+
+// ---------- 3. 入库 ----------
+
+interface ConfirmedPost {
+  candidate: Candidate;
+  itemName: string;
+  sellingType: '求购' | '出售';
+  priceCent: number | null;
+  postType: (typeof POST_TYPES)[number];
+}
+
+const userIdCache = new Map<string, number>();
+
+async function findOrCreateUser(uin: string, nickname: string): Promise<number> {
+  const cached = userIdCache.get(uin);
+  if (cached !== undefined) return cached;
+
+  const qqUsername = `qq_${uin}`;
+  const [rows] = await pool.query<RowDataPacket[]>(
+    'SELECT id FROM users WHERE user_qq_number = ? OR username = ? OR username = ? LIMIT 1',
+    [uin, uin, qqUsername],
+  );
+  if (rows.length > 0) {
+    userIdCache.set(uin, rows[0].id);
+    return rows[0].id;
+  }
+
+  const placeholderPassword = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+  const [result] = await pool.query<ResultSetHeader>(
+    "INSERT INTO users (username, password, nickname, user_qq_number, user_group, create_time) VALUES (?, ?, ?, ?, 'normal', ?)",
+    [qqUsername, placeholderPassword, nickname || qqUsername, uin, new Date()],
+  );
+  userIdCache.set(uin, result.insertId);
+  console.log(`新建用户：${qqUsername}（昵称：${nickname}，id=${result.insertId}）`);
+  return result.insertId;
+}
+
+async function insertPost(post: ConfirmedPost): Promise<void> {
+  const authorId = await findOrCreateUser(post.candidate.uin, post.candidate.nickname);
+  await pool.query(
+    `INSERT INTO second_hand_posts
+       (author_id, post_item_name, price_cent, content, selling_type, post_type, created_time, imgs_url)
+     VALUES (?, ?, ?, ?, ?, ?, ?, NULL)`,
+    [
+      authorId,
+      post.itemName,
+      post.priceCent,
+      post.candidate.text,
+      post.sellingType,
+      post.postType,
+      new Date(post.candidate.time),
+    ],
+  );
+}
+
+// ---------- 主流程 ----------
+
+async function main() {
+  const jsonPath = path.join(process.cwd(), 'app', 'lib', 'example.json');
+  const candidates = collectCandidates(jsonPath);
+
+  const openai = new OpenAI({
+    baseURL: process.env.LLM_BASE_URL,
+    apiKey: process.env.LLM_API_KEY,
+  });
+
+  const batches: Candidate[][] = [];
+  for (let i = 0; i < candidates.length; i += BATCH_SIZE) {
+    batches.push(candidates.slice(i, i + BATCH_SIZE));
+  }
+
+  let doneBatches = 0;
+  const batchResults = await mapWithConcurrency(batches, CONCURRENCY, async (batch) => {
+    const results = await classifyBatch(openai, batch);
+    doneBatches++;
+    if (doneBatches % 10 === 0 || doneBatches === batches.length) {
+      console.log(`LLM 进度：${doneBatches}/${batches.length} 批`);
+    }
+    return results;
+  });
+
+  const confirmed: ConfirmedPost[] = [];
+  batchResults.forEach((results, batchIdx) => {
+    const batch = batches[batchIdx];
+    for (const r of results) {
+      const candidate = batch[r.index];
+      if (!candidate || !r.isSecondHand || !r.itemName) continue;
+      confirmed.push({
+        candidate,
+        itemName: r.itemName,
+        sellingType: r.sellingType ?? '出售',
+        priceCent: r.priceYuan === null ? null : Math.round(r.priceYuan * 100),
+        postType: r.postType ?? '其他',
+      });
+    }
+  });
+
+  console.log(`\nLLM 判断完成：命中二手帖 ${confirmed.length} 条`);
+
+  if (DRY_RUN) {
+    console.log('--- dry-run，不写数据库 ---');
+    for (const p of confirmed) {
+      console.log(
+        `[${p.sellingType}] ${p.itemName} | ${p.postType} | ` +
+        `${p.priceCent === null ? '面议' : (p.priceCent / 100).toFixed(2) + '元'} | ` +
+        `${p.candidate.nickname}(${p.candidate.uin}) | ${p.candidate.time}`,
+      );
+      console.log(`    原文：${p.candidate.text.replace(/\n/g, ' / ')}`);
+    }
+    return;
+  }
+
+  let inserted = 0;
+  for (const post of confirmed) {
+    try {
+      await insertPost(post);
+      inserted++;
+    } catch (error) {
+      console.error(`入库失败（消息 id=${post.candidate.id}）：`, error);
+    }
+  }
+  console.log(`入库完成：成功 ${inserted}/${confirmed.length} 条，新建用户 ${userIdCache.size} 个以内（含已存在）`);
+}
+
+main()
+  .catch((error) => {
+    console.error('脚本执行失败：', error);
+    process.exitCode = 1;
+  })
+  .finally(() => pool.end());
