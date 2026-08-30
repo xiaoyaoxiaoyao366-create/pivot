@@ -22,6 +22,12 @@ function greetingByHour(hour: number) {
 
 const shortcuts = [
   {
+    name: "二手资源",
+    href: "/mainpage/resources",
+    hint: "闲置转让",
+    icon: ShoppingBagIcon,
+  },
+  {
     name: "校园墙",
     href: "/mainpage/campuswall",
     hint: "看帖、发帖",
@@ -33,12 +39,7 @@ const shortcuts = [
     hint: "讲座与社团",
     icon: CalendarDaysIcon,
   },
-  {
-    name: "二手资源",
-    href: "/mainpage/resources",
-    hint: "闲置转让",
-    icon: ShoppingBagIcon,
-  },
+
 ];
 
 export default function HomeDashboard({ username }: { username: string }) {
@@ -62,9 +63,6 @@ export default function HomeDashboard({ username }: { username: string }) {
             {greeting}，{username}
           </h1>
         </div>
-        <p className="max-w-xs text-left text-xs leading-relaxed text-[var(--color-muted)] sm:text-right">
-          样板页 · 展示布局与交互，数据为演示
-        </p>
       </header>
 
       <section aria-label="快捷入口" className="grid gap-3 sm:grid-cols-3">
@@ -170,6 +168,6 @@ export default function HomeDashboard({ username }: { username: string }) {
           </SurfaceCard>
         </section>
       </div>
-    </PageShell>
+    </PageShell >
   );
 }

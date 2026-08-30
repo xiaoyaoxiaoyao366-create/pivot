@@ -88,7 +88,17 @@ export default function SecondHandCard({
       <CopyToast message={toastMessage} mounted={mounted} />
 
       <header className="flex items-start gap-2">
-        <h3 className="min-w-0 flex-1 break-words text-[15px] font-semibold leading-snug tracking-tight text-[var(--color-navy-deep)]">
+        {sellingType ? (
+          <span
+            className={`rounded-full px-2 py-0.5 text-[14px] font-medium ${sellingType === '求购'
+              ? 'bg-sky-50 text-[var(--color-brand-blue)]'
+              : 'bg-emerald-50 text-emerald-700'
+              }`}
+          >
+            {sellingType}
+          </span>
+        ) : null}
+        <h3 className="min-w-0 flex-1 break-words text-[15px] py-0.5 font-semibold leading-snug tracking-tight text-[var(--color-navy-deep)]">
           {postItemName}
         </h3>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
@@ -97,16 +107,7 @@ export default function SecondHandCard({
               {postType}
             </span>
           ) : null}
-          {sellingType ? (
-            <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${sellingType === '求购'
-                ? 'bg-sky-50 text-[var(--color-brand-blue)]'
-                : 'bg-emerald-50 text-emerald-700'
-                }`}
-            >
-              {sellingType}
-            </span>
-          ) : null}
+
         </div>
       </header>
 
