@@ -16,6 +16,9 @@ export default async function Page({
     query?: string;
     sellingType?: string;
     postType?: string;
+    negotiable?: string;
+    minPrice?: string;
+    maxPrice?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -23,6 +26,9 @@ export default async function Page({
   const query = parsed.success ? parsed.data.query : '';
   const sellingType = parsed.success ? parsed.data.sellingType : null;
   const postType = parsed.success ? parsed.data.postType : null;
+  const priceNegotiable = parsed.success ? parsed.data.priceNegotiable : false;
+  const minPriceCent = parsed.success ? parsed.data.minPriceCent : null;
+  const maxPriceCent = parsed.success ? parsed.data.maxPriceCent : null;
 
   const todayCount = await countTodaySecondHandPosts();
 
@@ -39,7 +45,13 @@ export default async function Page({
       </header>
 
       <Suspense fallback={null}>
-        <ResourceToolbar sellingType={sellingType} postType={postType} />
+        <ResourceToolbar
+          sellingType={sellingType}
+          postType={postType}
+          priceNegotiable={priceNegotiable}
+          minPriceCent={minPriceCent}
+          maxPriceCent={maxPriceCent}
+        />
       </Suspense>
 
       <Suspense
@@ -51,6 +63,9 @@ export default async function Page({
           query={query}
           sellingType={sellingType}
           postType={postType}
+          priceNegotiable={priceNegotiable}
+          minPriceCent={minPriceCent}
+          maxPriceCent={maxPriceCent}
         />
       </Suspense>
     </div>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransitio
 import SecondHandCard, { type SecondHandCardProps } from '@/app/ui/components/second-hand-card';
 import { fetchMoreSecondHandPosts } from '@/app/lib/actions';
 import type { SecondHandListCursor } from '@/app/lib/types';
+import { useResourceFilters } from '@/app/ui/resources/resource-filters-context';
 
 /** 与 Tailwind 断点对齐：xl=3 列，sm=2 列，其余 1 列 */
 function getColumnCount() {
@@ -33,16 +34,18 @@ function getScrollParent(el: HTMLElement | null): Element | null {
 export default function ResourceFeed({
   initialPosts,
   initialCursor,
-  query,
-  sellingType,
-  postType,
 }: {
   initialPosts: SecondHandCardProps[];
   initialCursor: SecondHandListCursor | null;
-  query: string;
-  sellingType: string | null;
-  postType: string | null;
 }) {
+  const {
+    query,
+    sellingType,
+    postType,
+    priceNegotiable,
+    minPriceCent,
+    maxPriceCent,
+  } = useResourceFilters();
   const [posts, setPosts] = useState(initialPosts);
   const [cursor, setCursor] = useState(initialCursor);
   const [isPending, startTransition] = useTransition();
@@ -67,6 +70,9 @@ export default function ResourceFeed({
           query,
           sellingType,
           postType,
+          priceNegotiable,
+          minPriceCent,
+          maxPriceCent,
         );
         setPosts((prev) => {
           const seen = new Set(prev.map((p) => p.postId));
@@ -78,7 +84,7 @@ export default function ResourceFeed({
         loadingRef.current = false;
       }
     });
-  }, [cursor, query, sellingType, postType]);
+  }, [cursor, query, sellingType, postType, priceNegotiable, minPriceCent, maxPriceCent]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;

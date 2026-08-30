@@ -3,14 +3,18 @@
 import pool from '@/app/lib/db';
 import bcrypt from 'bcryptjs';
 import { ResultSetHeader } from 'mysql2';
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
   createToken,
   setSessionCookie,
   clearSessionCookie,
+  getCurrentUserJWTPid,
 } from '@/auth';
-import type { UserDB } from '@/app/lib/types';
+import { fetchUserById, isUsernameTaken, updateUsername } from '@/app/lib/dal';
+import type { ActionResult, UserDB } from '@/app/lib/types';
 import {
+  changeUsernameSchema,
   firstIssueMessage,
   formValues,
   loginSchema,
@@ -103,4 +107,53 @@ export async function login(
 export async function logout(): Promise<void> {
   await clearSessionCookie();
   redirect('/');
+}
+
+/** 更改当前登录用户的源枢号（username） */
+export async function changeUsername(
+  _prevState: ActionResult | undefined,
+  formData: FormData,
+): Promise<ActionResult> {
+  const userId = await getCurrentUserJWTPid();
+  if (!userId) {
+    return { success: false, message: '请先登录后再更改源枢号' };
+  }
+
+  const parsed = changeUsernameSchema.safeParse(formValues(formData));
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: firstIssueMessage(parsed.error, '用户名不合法！'),
+    };
+  }
+
+  const { username } = parsed.data;
+
+  try {
+    const current = await fetchUserById(userId);
+    if (!current) {
+      return { success: false, message: '账号不存在，请重新登录后再试' };
+    }
+
+    // 与当前用户名相同：允许 no-op，直接视为成功
+    if (current.username === username) {
+      return { success: true, message: '源枢号未变更' };
+    }
+
+    if (await isUsernameTaken(username, userId)) {
+      return { success: false, message: '该源枢号已被占用' };
+    }
+
+    const updated = await updateUsername(userId, username);
+    if (!updated) {
+      return { success: false, message: '更改失败，请稍后再试' };
+    }
+
+    // JWT 仅存 userId，无需重写 cookie；刷新布局侧用户展示
+    revalidatePath('/mainpage', 'layout');
+    return { success: true, message: '源枢号已更新' };
+  } catch (error) {
+    console.error('更改用户名错误', error);
+    return { success: false, message: '更改失败，请稍后再试' };
+  }
 }

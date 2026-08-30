@@ -17,12 +17,18 @@ export async function fetchMoreSecondHandPosts(
   query = '',
   sellingType: string | null = null,
   postType: string | null = null,
+  priceNegotiable = false,
+  minPriceCent: number | null = null,
+  maxPriceCent: number | null = null,
 ): Promise<FetchMoreSecondHandResult> {
   const parsed = fetchMoreSecondHandSchema.safeParse({
     cursor,
     query,
     sellingType: sellingType ?? undefined,
     postType: postType ?? undefined,
+    priceNegotiable,
+    minPriceCent,
+    maxPriceCent,
   });
   if (!parsed.success) {
     return { posts: [], nextCursor: null };
@@ -36,6 +42,9 @@ export async function fetchMoreSecondHandPosts(
       query: parsed.data.query,
       sellingType: parsed.data.sellingType,
       postType: parsed.data.postType,
+      priceNegotiable: parsed.data.priceNegotiable,
+      minPriceCent: parsed.data.minPriceCent,
+      maxPriceCent: parsed.data.maxPriceCent,
     },
     parsed.data.cursor,
   );

@@ -22,6 +22,12 @@ export interface SecondHandFilters {
   query?: string;
   sellingType?: string | null;
   postType?: string | null;
+  /** 面议：对应 price_cent IS NULL */
+  priceNegotiable?: boolean;
+  /** 最低价（分）；与 priceNegotiable 互斥 */
+  minPriceCent?: number | null;
+  /** 最高价（分）；与 priceNegotiable 互斥 */
+  maxPriceCent?: number | null;
 }
 
 export interface FetchSecondHandResult {

@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useDebouncedCallback } from 'use-debounce';
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -10,6 +11,7 @@ import {
 import Search from '@/app/ui/components/search';
 import FilterChips from '@/app/ui/components/filter-chips';
 import {
+  MAX_PRICE_YUAN,
   SECOND_HAND_POST_TYPES,
   SECOND_HAND_SELLING_TYPES,
 } from '@/app/lib/validations';
@@ -17,12 +19,33 @@ import {
 const SELLING_OPTIONS = ['全部', ...SECOND_HAND_SELLING_TYPES] as const;
 const TYPE_OPTIONS = ['全部', ...SECOND_HAND_POST_TYPES] as const;
 
+function formatYuanForInput(cent: number | null): string {
+  if (cent == null) return '';
+  const yuan = cent / 100;
+  if (Number.isInteger(yuan)) return String(yuan);
+  return yuan.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+}
+
+function parseYuanInput(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const n = Number(trimmed);
+  if (!Number.isFinite(n) || n < 0 || n > MAX_PRICE_YUAN) return null;
+  return n;
+}
+
 export default function ResourceToolbar({
   sellingType,
   postType,
+  priceNegotiable,
+  minPriceCent,
+  maxPriceCent,
 }: {
   sellingType: string | null;
   postType: string | null;
+  priceNegotiable: boolean;
+  minPriceCent: number | null;
+  maxPriceCent: number | null;
 }) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
@@ -32,16 +55,69 @@ export default function ResourceToolbar({
 
   const sellingValue = sellingType ?? '全部';
   const typeValue = postType ?? '全部';
+  const urlMin = formatYuanForInput(minPriceCent);
+  const urlMax = formatYuanForInput(maxPriceCent);
+  const [minDraft, setMinDraft] = useState(urlMin);
+  const [maxDraft, setMaxDraft] = useState(urlMax);
 
-  const setFilterParam = (key: 'sellingType' | 'postType', value: string) => {
+  useEffect(() => {
+    setMinDraft(urlMin);
+    setMaxDraft(urlMax);
+  }, [urlMin, urlMax]);
+
+  const replaceParams = (mutate: (params: URLSearchParams) => void) => {
     const params = new URLSearchParams(searchParams);
-    if (!value || value === '全部') {
-      params.delete(key);
-    } else {
-      params.set(key, value);
-    }
+    mutate(params);
     const qs = params.toString();
     replace(qs ? `${pathname}?${qs}` : pathname);
+  };
+
+  const setFilterParam = (key: 'sellingType' | 'postType', value: string) => {
+    replaceParams((params) => {
+      if (!value || value === '全部') {
+        params.delete(key);
+      } else {
+        params.set(key, value);
+      }
+    });
+  };
+
+  const setNegotiable = (enabled: boolean) => {
+    replaceParams((params) => {
+      if (enabled) {
+        params.set('negotiable', '1');
+        params.delete('minPrice');
+        params.delete('maxPrice');
+      } else {
+        params.delete('negotiable');
+      }
+    });
+  };
+
+  const applyPriceRange = useDebouncedCallback((minRaw: string, maxRaw: string) => {
+    let min = parseYuanInput(minRaw);
+    let max = parseYuanInput(maxRaw);
+    if (min != null && max != null && min > max) {
+      [min, max] = [max, min];
+    }
+
+    replaceParams((params) => {
+      params.delete('negotiable');
+      if (min == null) params.delete('minPrice');
+      else params.set('minPrice', String(min));
+      if (max == null) params.delete('maxPrice');
+      else params.set('maxPrice', String(max));
+    });
+  }, 300);
+
+  const onMinChange = (value: string) => {
+    setMinDraft(value);
+    applyPriceRange(value, maxDraft);
+  };
+
+  const onMaxChange = (value: string) => {
+    setMaxDraft(value);
+    applyPriceRange(minDraft, value);
   };
 
   return (
@@ -112,6 +188,65 @@ export default function ResourceToolbar({
                 value={typeValue}
                 onChange={(value) => setFilterParam('postType', value)}
               />
+            </div>
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+              <span className="shrink-0 text-xs font-medium text-[var(--color-muted)]">
+                价格
+              </span>
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  aria-pressed={priceNegotiable}
+                  onClick={() => setNegotiable(!priceNegotiable)}
+                  className={`cursor-pointer rounded-full px-3 py-1.5 text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 ${
+                    priceNegotiable
+                      ? 'bg-[var(--color-brand-purple)] text-white shadow-sm'
+                      : 'bg-white text-[var(--color-charcoal)]/70 ring-1 ring-slate-200 hover:text-[var(--color-brand-deep-purple)] hover:ring-[var(--color-brand-purple)]/30'
+                  }`}
+                >
+                  面议
+                </button>
+                <div
+                  className={`flex flex-wrap items-center gap-1.5 text-sm ${
+                    priceNegotiable ? 'pointer-events-none opacity-40' : ''
+                  }`}
+                >
+                  <label className="sr-only" htmlFor="price-min">
+                    最低价（元）
+                  </label>
+                  <input
+                    id="price-min"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    max={MAX_PRICE_YUAN}
+                    step="any"
+                    placeholder="最低价"
+                    value={priceNegotiable ? '' : minDraft}
+                    disabled={priceNegotiable}
+                    onChange={(e) => onMinChange(e.target.value)}
+                    className="h-8 w-24 rounded-lg border border-slate-200 bg-white px-2 tabular-nums text-[var(--color-charcoal)] outline-none placeholder:text-slate-400 focus:border-[var(--color-brand-purple)] focus:ring-2 focus:ring-[var(--color-brand-purple)]/20 disabled:bg-slate-50"
+                  />
+                  <span className="text-[var(--color-muted)]">—</span>
+                  <label className="sr-only" htmlFor="price-max">
+                    最高价（元）
+                  </label>
+                  <input
+                    id="price-max"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    max={MAX_PRICE_YUAN}
+                    step="any"
+                    placeholder="最高价"
+                    value={priceNegotiable ? '' : maxDraft}
+                    disabled={priceNegotiable}
+                    onChange={(e) => onMaxChange(e.target.value)}
+                    className="h-8 w-24 rounded-lg border border-slate-200 bg-white px-2 tabular-nums text-[var(--color-charcoal)] outline-none placeholder:text-slate-400 focus:border-[var(--color-brand-purple)] focus:ring-2 focus:ring-[var(--color-brand-purple)]/20 disabled:bg-slate-50"
+                  />
+                  <span className="text-xs text-[var(--color-muted)]">元</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

@@ -58,6 +58,11 @@ export const loginSchema = z.object({
   redirectTo: redirectToSchema,
 });
 
+/** 更改用户名：复用注册/登录的 username 规则 */
+export const changeUsernameSchema = z.object({
+  username: usernameSchema,
+});
+
 export const postIdSchema = z.coerce
   .number({ error: '帖子 ID 不合法' })
   .int('帖子 ID 不合法')
@@ -142,6 +147,9 @@ export const SECOND_HAND_POST_TYPES = [
   '其他',
 ] as const;
 
+/** 价格筛选上限（元）；对应 cent 上限为 ×100 */
+export const MAX_PRICE_YUAN = 1_000_000;
+
 const optionalFilterEnum = <T extends readonly [string, ...string[]]>(values: T) =>
   z
     .string()
@@ -151,25 +159,102 @@ const optionalFilterEnum = <T extends readonly [string, ...string[]]>(values: T)
       return (values as readonly string[]).includes(value) ? value : null;
     });
 
-export const resourcesSearchParamsSchema = z.object({
-  query: searchQuerySchema.catch(''),
-  sellingType: optionalFilterEnum(SECOND_HAND_SELLING_TYPES),
-  postType: optionalFilterEnum(SECOND_HAND_POST_TYPES),
-});
+/** URL 价格（元）→ 合法非负数字或 null */
+const optionalPriceYuanParam = z.preprocess((value) => {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0 || n > MAX_PRICE_YUAN) return null;
+  return n;
+}, z.number().nullable());
+
+const negotiableParam = z.preprocess(
+  (value) => value === '1' || value === 'true' || value === true,
+  z.boolean(),
+);
+
+function yuanToCent(yuan: number): number {
+  return Math.round(yuan * 100);
+}
+
+const priceFilterFields = {
+  priceNegotiable: z.boolean().optional().default(false),
+  minPriceCent: z
+    .number()
+    .int('价格不合法')
+    .nonnegative('价格不能为负')
+    .max(MAX_PRICE_YUAN * 100, '价格超出上限')
+    .nullable()
+    .optional()
+    .default(null),
+  maxPriceCent: z
+    .number()
+    .int('价格不合法')
+    .nonnegative('价格不能为负')
+    .max(MAX_PRICE_YUAN * 100, '价格超出上限')
+    .nullable()
+    .optional()
+    .default(null),
+};
+
+/** 面议与区间互斥；区间需 min <= max */
+function normalizePriceFilter<
+  T extends {
+    priceNegotiable: boolean;
+    minPriceCent: number | null;
+    maxPriceCent: number | null;
+  },
+>(data: T): T {
+  if (data.priceNegotiable) {
+    return { ...data, minPriceCent: null, maxPriceCent: null };
+  }
+  let { minPriceCent, maxPriceCent } = data;
+  if (
+    minPriceCent != null &&
+    maxPriceCent != null &&
+    minPriceCent > maxPriceCent
+  ) {
+    [minPriceCent, maxPriceCent] = [maxPriceCent, minPriceCent];
+  }
+  return { ...data, minPriceCent, maxPriceCent };
+}
+
+export const resourcesSearchParamsSchema = z
+  .object({
+    query: searchQuerySchema.catch(''),
+    sellingType: optionalFilterEnum(SECOND_HAND_SELLING_TYPES),
+    postType: optionalFilterEnum(SECOND_HAND_POST_TYPES),
+    negotiable: negotiableParam.catch(false),
+    minPrice: optionalPriceYuanParam.catch(null),
+    maxPrice: optionalPriceYuanParam.catch(null),
+  })
+  .transform((data) =>
+    normalizePriceFilter({
+      query: data.query,
+      sellingType: data.sellingType,
+      postType: data.postType,
+      priceNegotiable: data.negotiable,
+      minPriceCent: data.minPrice == null ? null : yuanToCent(data.minPrice),
+      maxPriceCent: data.maxPrice == null ? null : yuanToCent(data.maxPrice),
+    }),
+  );
 
 /** 无限滚动加载更多二手帖 */
-export const fetchMoreSecondHandSchema = z.object({
-  cursor: z.object({
-    createTime: z.string().min(1, '游标不合法'),
-    postId: postIdSchema,
-  }),
-  query: searchQuerySchema.catch(''),
-  sellingType: optionalFilterEnum(SECOND_HAND_SELLING_TYPES),
-  postType: optionalFilterEnum(SECOND_HAND_POST_TYPES),
-});
+export const fetchMoreSecondHandSchema = z
+  .object({
+    cursor: z.object({
+      createTime: z.string().min(1, '游标不合法'),
+      postId: postIdSchema,
+    }),
+    query: searchQuerySchema.catch(''),
+    sellingType: optionalFilterEnum(SECOND_HAND_SELLING_TYPES),
+    postType: optionalFilterEnum(SECOND_HAND_POST_TYPES),
+    ...priceFilterFields,
+  })
+  .transform(normalizePriceFilter);
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type ChangeUsernameInput = z.infer<typeof changeUsernameSchema>;
 export type CreatePostInput = z.infer<typeof createPostSchema>;
 export type SharePostInput = z.infer<typeof sharePostSchema>;
 export type ViewPostInput = z.infer<typeof viewPostSchema>;

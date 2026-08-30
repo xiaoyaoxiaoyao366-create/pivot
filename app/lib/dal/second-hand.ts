@@ -36,7 +36,7 @@ function toCursor(post: SecondHandPostDB): SecondHandListCursor {
 }
 
 /**
- * 二手帖子列表（可选搜索 / 出售求购 / 类型 + 键集分页）。
+ * 二手帖子列表（可选搜索 / 出售求购 / 类型 / 价格 + 键集分页）。
  * cursor 有值时取该位置之后的下一页。
  */
 export async function fetchSecondHandPosts(
@@ -51,6 +51,11 @@ export async function fetchSecondHandPosts(
   // 筛选器里的
   const sellingType = filters.sellingType?.trim() || null;
   const postType = filters.postType?.trim() || null;
+  const priceNegotiable = Boolean(filters.priceNegotiable);
+  const minPriceCent =
+    !priceNegotiable && filters.minPriceCent != null ? filters.minPriceCent : null;
+  const maxPriceCent =
+    !priceNegotiable && filters.maxPriceCent != null ? filters.maxPriceCent : null;
 
   const filterParts: string[] = [];
   const params: unknown[] = [];
@@ -77,6 +82,19 @@ export async function fetchSecondHandPosts(
   if (postType) {
     filterParts.push('p.post_type = ?');
     params.push(postType);
+  }
+  // 价格：面议（NULL）或区间（分）
+  if (priceNegotiable) {
+    filterParts.push('p.price_cent IS NULL');
+  } else {
+    if (minPriceCent != null) {
+      filterParts.push('p.price_cent >= ?');
+      params.push(minPriceCent);
+    }
+    if (maxPriceCent != null) {
+      filterParts.push('p.price_cent <= ?');
+      params.push(maxPriceCent);
+    }
   }
   // 加载游标后的帖子
   if (cursor) {
