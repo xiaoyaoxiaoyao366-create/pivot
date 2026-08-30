@@ -283,7 +283,7 @@ async function insertPost(post: ConfirmedPost): Promise<void> {
   const authorId = await findOrCreateUser(post.candidate.uin, post.candidate.nickname);
   await pool.query(
     `INSERT INTO second_hand_posts
-       (author_id, post_item_name, price_cent, content, selling_type, post_type, created_time, imgs_url)
+       (author_id, post_item_name, price_cent, content, selling_type, post_type, create_time, imgs_url)
      VALUES (?, ?, ?, ?, ?, ?, ?, NULL)`,
     [
       authorId,
