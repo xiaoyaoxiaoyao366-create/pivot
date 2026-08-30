@@ -131,6 +131,43 @@ export const fetchMorePostsSchema = z.object({
   query: searchQuerySchema.catch(''),
 });
 
+export const SECOND_HAND_SELLING_TYPES = ['出售', '求购'] as const;
+export const SECOND_HAND_POST_TYPES = [
+  '学习资料',
+  '生活用品',
+  '电子产品',
+  '服饰鞋包',
+  '交通工具',
+  '健身运动',
+  '其他',
+] as const;
+
+const optionalFilterEnum = <T extends readonly [string, ...string[]]>(values: T) =>
+  z
+    .string()
+    .optional()
+    .transform((value) => {
+      if (!value || value === '全部') return null;
+      return (values as readonly string[]).includes(value) ? value : null;
+    });
+
+export const resourcesSearchParamsSchema = z.object({
+  query: searchQuerySchema.catch(''),
+  sellingType: optionalFilterEnum(SECOND_HAND_SELLING_TYPES),
+  postType: optionalFilterEnum(SECOND_HAND_POST_TYPES),
+});
+
+/** 无限滚动加载更多二手帖 */
+export const fetchMoreSecondHandSchema = z.object({
+  cursor: z.object({
+    createTime: z.string().min(1, '游标不合法'),
+    postId: postIdSchema,
+  }),
+  query: searchQuerySchema.catch(''),
+  sellingType: optionalFilterEnum(SECOND_HAND_SELLING_TYPES),
+  postType: optionalFilterEnum(SECOND_HAND_POST_TYPES),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type CreatePostInput = z.infer<typeof createPostSchema>;
@@ -140,3 +177,5 @@ export type DeletePostInput = z.infer<typeof deletePostSchema>;
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
 export type CampusWallSearchParams = z.infer<typeof campusWallSearchParamsSchema>;
 export type FetchMorePostsInput = z.infer<typeof fetchMorePostsSchema>;
+export type ResourcesSearchParams = z.infer<typeof resourcesSearchParamsSchema>;
+export type FetchMoreSecondHandInput = z.infer<typeof fetchMoreSecondHandSchema>;

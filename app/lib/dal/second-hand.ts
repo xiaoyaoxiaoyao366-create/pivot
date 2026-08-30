@@ -1,0 +1,127 @@
+import pool from '@/app/lib/db';
+import type {
+  FetchSecondHandResult,
+  SecondHandFilters,
+  SecondHandListCursor,
+  SecondHandPostDB,
+} from '@/app/lib/types/second-hand';
+import { searchQuerySchema } from '@/app/lib/validations';
+import { toDate } from '@/app/lib/utils';
+
+/** 二手资源每页条数；LIMIT 多取 1 条用于判断是否还有下一页 */
+export const SECOND_HAND_PAGE_SIZE = 20;
+
+const SECOND_HAND_SELECT = `
+  SELECT
+    p.post_id as postId,
+    p.post_item_name as postItemName,
+    p.price_cent as priceCent,
+    p.content,
+    p.selling_type as sellingType,
+    p.post_type as postType,
+    p.imgs_url as imgsUrl,
+    p.create_time as createTime,
+    u.user_qq_number as authorQQNumber,
+    u.username as authorUsername,
+    u.nickname as authorNickname
+  FROM second_hand_posts p
+  LEFT JOIN users u ON u.id = p.author_id
+`;
+// 一个用来无限加载的游标
+function toCursor(post: SecondHandPostDB): SecondHandListCursor {
+  return {
+    createTime: toDate(post.createTime).toISOString(),
+    postId: post.postId,
+  };
+}
+
+/**
+ * 二手帖子列表（可选搜索 / 出售求购 / 类型 + 键集分页）。
+ * cursor 有值时取该位置之后的下一页。
+ */
+export async function fetchSecondHandPosts(
+  filters: SecondHandFilters = {},
+  cursor: SecondHandListCursor | null = null,
+  pageSize = SECOND_HAND_PAGE_SIZE,
+): Promise<FetchSecondHandResult> {
+  // 在搜索框输入的
+  const parsed = searchQuerySchema.safeParse(filters.query ?? '');
+  const safeQuery = parsed.success ? parsed.data : '';
+  const hasQuery = safeQuery.length > 0;
+  // 筛选器里的
+  const sellingType = filters.sellingType?.trim() || null;
+  const postType = filters.postType?.trim() || null;
+
+  const filterParts: string[] = [];
+  const params: unknown[] = [];
+  // sql语句的第二部分，搜索查询
+  if (hasQuery) {
+    const like = `%${safeQuery}%`;
+    filterParts.push(`(
+      p.post_item_name LIKE ? OR
+      p.content LIKE ? OR
+      p.post_type LIKE ? OR
+      p.selling_type LIKE ? OR
+      u.nickname LIKE ? OR
+      u.username LIKE ? OR
+      u.user_qq_number LIKE ?
+    )`);
+    params.push(like, like, like, like, like, like, like);
+  }
+  // 买卖属性
+  if (sellingType) {
+    filterParts.push('p.selling_type = ?');
+    params.push(sellingType);
+  }
+  // 帖子类别
+  if (postType) {
+    filterParts.push('p.post_type = ?');
+    params.push(postType);
+  }
+  // 加载游标后的帖子
+  if (cursor) {
+    filterParts.push('(p.create_time < ? OR (p.create_time = ? AND p.post_id < ?))');
+    const cursorTime = toDate(cursor.createTime);
+    params.push(cursorTime, cursorTime, cursor.postId);
+  }
+  // 有查询参数的时候插入在sql最后的语句
+  const whereClause = filterParts.length > 0 ? `WHERE ${filterParts.join(' AND ')}` : '';
+  // 整体查询语句
+  try {
+    const [rows] = await pool.query(
+      `${SECOND_HAND_SELECT}
+       ${whereClause}
+       ORDER BY p.create_time DESC, p.post_id DESC
+       LIMIT ${pageSize + 1}`,
+      params,
+    );
+    const list = rows as SecondHandPostDB[];
+    const hasMore = list.length > pageSize;
+    const posts = hasMore ? list.slice(0, pageSize) : list;
+    const last = posts[posts.length - 1];
+    return {
+      posts,
+      nextCursor: hasMore && last ? toCursor(last) : null,
+    };
+  } catch (error) {
+    console.error('数据库错误：', error);
+    throw new Error('无法获取二手帖子！');
+  }
+}
+
+/** 统计 create_time 为当天的二手帖数量（按数据库本地日期） */
+export async function countTodaySecondHandPosts(): Promise<number> {
+  try {
+    const [rows] = await pool.query(
+      `SELECT COUNT(*) AS cnt
+       FROM second_hand_posts
+       WHERE create_time >= CURDATE()
+         AND create_time < CURDATE() + INTERVAL 1 DAY`,
+    );
+    const list = rows as Array<{ cnt: number }>;
+    return Number(list[0]?.cnt ?? 0);
+  } catch (error) {
+    console.error('数据库错误：', error);
+    throw new Error('无法统计今日更新！');
+  }
+}
