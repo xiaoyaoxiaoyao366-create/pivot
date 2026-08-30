@@ -16,6 +16,7 @@ import {
   UserCircleIcon,
   Bars3Icon,
   XMarkIcon,
+  BugAntIcon,
 } from "@heroicons/react/24/outline";
 import NavLink from "@/app/ui/components/NavLink";
 
@@ -25,6 +26,7 @@ const navItems = [
   { name: "校园墙", href: "/mainpage/campuswall", icon: NewspaperIcon },
   { name: "活动信息", href: "/mainpage/activities", icon: CalendarDaysIcon },
   { name: "设置", href: "/mainpage/settings", icon: Cog6ToothIcon },
+  { name: "功能测试", href: "/mainpage/test", icon: BugAntIcon, adminOnly: true },
 ];
 
 function isNavActive(pathname: string, href: string) {
@@ -107,13 +109,15 @@ export default function SideNav() {
 
       <nav className="flex-1 px-4 py-2" aria-label="主导航">
         <ul className="space-y-0.5">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.name}
-              item={item}
-              isActive={isNavActive(pathname, item.href)}
-            />
-          ))}
+          {navItems
+            .filter((item) => !item.adminOnly || userGroup === "admin")
+            .map((item) => (
+              <NavLink
+                key={item.name}
+                item={item}
+                isActive={isNavActive(pathname, item.href)}
+              />
+            ))}
         </ul>
       </nav>
 

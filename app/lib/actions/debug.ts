@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import dayjs from 'dayjs';
 
-export async function handleUpdateDatabase() {
+export async function handleLearnMessages() {
   try {
     const filePath = path.join(process.cwd(), 'app', 'lib', 'example.json');
     const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
