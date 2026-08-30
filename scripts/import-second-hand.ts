@@ -42,58 +42,86 @@ interface Candidate {
   text: string;
 }
 
-/** 递归提取一条消息（含 forward 嵌套消息）中的纯文字内容 */
-function extractText(msg: any): string {
+/** 提取一条叶子消息中的纯文字（reply / image / video / forward 跳过） */
+function extractLeafText(msg: any): string {
   const parts: string[] = [];
   for (const el of msg?.content?.elements ?? []) {
     if (el.type === 'text' && typeof el.data?.text === 'string') {
       parts.push(el.data.text.trim());
-    } else if (el.type === 'forward') {
-      for (const sub of el.data?.messages ?? []) {
-        const subText = extractText(sub);
-        if (subText) {
-          const senderName = sub?.sender?.name ?? '';
-          parts.push(senderName ? `${senderName}: ${subText}` : subText);
-        }
-      }
     }
-    // reply / image / video 等元素不含新文字，跳过
   }
   return parts.filter(Boolean).join('\n');
 }
-// 输入jsonPath，输出Candidate数组
+
+/**
+ * 递归展开一条消息：若含 forward，则继续拆开子消息；
+ * 叶子消息提取文字后推入 candidates。
+ * author 始终锁定为最外层发帖人（群里真正发出这条消息的人）。
+ */
+function expandMessage(
+  msg: any,
+  author: { uin: string; nickname: string; time: string },
+  candidates: Candidate[],
+  counters: { droppedNoText: number },
+): void {
+  const forwardEl = msg.content?.elements?.find((el: any) => el.type === 'forward');
+  if (forwardEl) {
+    const subs = forwardEl.data?.messages ?? [];
+    if (subs.length === 0) {
+      counters.droppedNoText++;
+      return;
+    }
+    for (const sub of subs) {
+      expandMessage(sub, author, candidates, counters);
+    }
+    return;
+  }
+
+  const text = extractLeafText(msg);
+  if (!text) {
+    counters.droppedNoText++;
+    return;
+  }
+  candidates.push({
+    id: msg.id ?? '',
+    uin: author.uin,
+    nickname: author.nickname,
+    time: author.time,
+    text,
+  });
+}
+
+/** 输入 jsonPath，输出 Candidate 数组 */
 function collectCandidates(jsonPath: string): Candidate[] {
   const data = JSON.parse(fs.readFileSync(jsonPath, 'utf-8'));
   const candidates: Candidate[] = [];
   let droppedSystem = 0;
-  let droppedNoText = 0;
+  const counters = { droppedNoText: 0 };
 
   for (const msg of data.messages ?? []) {
     if (msg.system === true) {
       droppedSystem++;
       continue;
     }
-    const text = extractText(msg);
-    if (!text) {
-      droppedNoText++;
-      continue;
-    }
     const uin = msg.sender?.uin;
     if (!uin) {
-      droppedNoText++;
+      counters.droppedNoText++;
       continue;
     }
-    candidates.push({
-      id: msg.id,
-      uin: String(uin),
-      nickname: msg.sender?.name ?? '',
-      time: msg.time,
-      text,
-    });
+    expandMessage(
+      msg,
+      {
+        uin: String(uin),
+        nickname: msg.sender?.name ?? '',
+        time: msg.time,
+      },
+      candidates,
+      counters,
+    );
   }
 
   console.log(
-    `预过滤完成：候选 ${candidates.length} 条，丢弃系统消息 ${droppedSystem} 条，丢弃无文字消息 ${droppedNoText} 条`,
+    `预过滤完成：候选 ${candidates.length} 条，丢弃系统消息 ${droppedSystem} 条，丢弃无文字消息 ${counters.droppedNoText} 条`,
   );
   return candidates;
 }
