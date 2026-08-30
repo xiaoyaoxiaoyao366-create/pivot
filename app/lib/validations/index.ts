@@ -63,6 +63,18 @@ export const changeUsernameSchema = z.object({
   username: usernameSchema,
 });
 
+/** 昵称：允许中文与常见字符，去除首尾空白 */
+export const nicknameSchema = z
+  .string({ error: '昵称不合法！' })
+  .trim()
+  .min(1, '昵称不能为空')
+  .max(32, '昵称最长 32 个字符')
+  .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), '昵称包含非法字符');
+
+export const changeNicknameSchema = z.object({
+  nickname: nicknameSchema,
+});
+
 export const postIdSchema = z.coerce
   .number({ error: '帖子 ID 不合法' })
   .int('帖子 ID 不合法')
@@ -255,6 +267,7 @@ export const fetchMoreSecondHandSchema = z
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ChangeUsernameInput = z.infer<typeof changeUsernameSchema>;
+export type ChangeNicknameInput = z.infer<typeof changeNicknameSchema>;
 export type CreatePostInput = z.infer<typeof createPostSchema>;
 export type SharePostInput = z.infer<typeof sharePostSchema>;
 export type ViewPostInput = z.infer<typeof viewPostSchema>;

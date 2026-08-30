@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { changeUsername } from "@/app/lib/actions";
+import { changeNickname, changeUsername } from "@/app/lib/actions";
 import { PageHeader, PageShell, SurfaceCard } from "@/app/ui/components/page-frame";
 
 export function Toggle({
@@ -47,19 +47,26 @@ export function Toggle({
   );
 }
 
-
-
-export default function SettingsPanel({ username }: { username: string }) {
+export default function SettingsPanel({
+  username,
+  nickname,
+}: {
+  username: string;
+  nickname: string;
+}) {
   const router = useRouter();
   const [draftUsername, setDraftUsername] = useState(username);
-  const [nickname, setNickname] = useState(username);
+  const [draftNickname, setDraftNickname] = useState(nickname);
   const [notifyReply, setNotifyReply] = useState(true);
   const [notifyActivity, setNotifyActivity] = useState(false);
   const [compactList, setCompactList] = useState(false);
-  const [savedNickname, setSavedNickname] = useState(false);
 
   const [usernameState, usernameAction, isUsernamePending] = useActionState(
     changeUsername,
+    undefined,
+  );
+  const [nicknameState, nicknameAction, isNicknamePending] = useActionState(
+    changeNickname,
     undefined,
   );
 
@@ -68,22 +75,26 @@ export default function SettingsPanel({ username }: { username: string }) {
   }, [username]);
 
   useEffect(() => {
-    if (usernameState?.success) {
+    setDraftNickname(nickname);
+  }, [nickname]);
+
+  useEffect(() => {
+    if (usernameState?.success || nicknameState?.success) {
       router.refresh();
     }
-  }, [usernameState, router]);
+  }, [usernameState, nicknameState, router]);
 
   return (
     <PageShell>
       <PageHeader
         title="设置"
-        description="可更改源枢号；昵称与通知偏好暂为前端演示。"
+        description="可更改源枢号与昵称；通知偏好暂为前端演示。"
       />
 
       <SurfaceCard hover={false}>
         <h2 className="text-sm font-semibold text-[var(--color-charcoal)]">资料</h2>
-        <form action={usernameAction} className="mt-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <form action={usernameAction} className="space-y-3">
             <div>
               <label className="mb-2 block text-sm font-medium text-[#374151]" htmlFor="username">
                 源枢号
@@ -104,22 +115,6 @@ export default function SettingsPanel({ username }: { username: string }) {
                 仅支持字母、数字和下划线，最长 64 位
               </p>
             </div>
-            <div>
-              <label className="mb-2 block text-sm font-medium text-[#374151]" htmlFor="nickname">
-                昵称
-              </label>
-              <input
-                id="nickname"
-                value={nickname}
-                onChange={(e) => {
-                  setNickname(e.target.value);
-                  setSavedNickname(false);
-                }}
-                className="block w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-3 text-sm text-[#1F2937] outline-none transition-all focus:border-[#936dff] focus:bg-white focus:ring-2 focus:ring-[#936dff]/20"
-              />
-            </div>
-          </div>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
             <button
               type="submit"
               disabled={isUsernamePending}
@@ -127,36 +122,59 @@ export default function SettingsPanel({ username }: { username: string }) {
             >
               {isUsernamePending ? "保存中..." : "更改源枢号"}
             </button>
+            <div className="min-h-[20px]" aria-live="polite" aria-atomic="true">
+              {usernameState && !usernameState.success ? (
+                <span className="text-sm text-red-500" role="alert">
+                  {usernameState.message}
+                </span>
+              ) : null}
+              {usernameState?.success ? (
+                <span className="text-sm text-emerald-600" role="status">
+                  {usernameState.message}
+                </span>
+              ) : null}
+            </div>
+          </form>
+
+          <form action={nicknameAction} className="space-y-3">
+            <div>
+              <label className="mb-2 block text-sm font-medium text-[#374151]" htmlFor="nickname">
+                昵称
+              </label>
+              <input
+                id="nickname"
+                name="nickname"
+                value={draftNickname}
+                onChange={(e) => setDraftNickname(e.target.value)}
+                maxLength={32}
+                required
+                className="block w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-3 text-sm text-[#1F2937] outline-none transition-all focus:border-[#936dff] focus:bg-white focus:ring-2 focus:ring-[#936dff]/20"
+              />
+              <p className="mt-1.5 text-xs text-[var(--color-muted)]">
+                支持中文等字符，最长 32 位
+              </p>
+            </div>
             <button
-              type="button"
-              onClick={() => setSavedNickname(true)}
-              className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#374151] transition-all hover:bg-[#F9FAFB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 active:scale-[0.98] sm:w-auto"
+              type="submit"
+              disabled={isNicknamePending}
+              className="h-10 w-full rounded-xl bg-[var(--color-brand-purple)] px-4 text-sm font-medium text-white transition-all hover:bg-[var(--color-brand-deep-purple)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
-              保存昵称（演示）
+              {isNicknamePending ? "保存中..." : "更改昵称"}
             </button>
-          </div>
-          <div
-            className="mt-3 flex min-h-[20px] flex-wrap items-center gap-x-4 gap-y-1"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {usernameState && !usernameState.success ? (
-              <span className="text-sm text-red-500" role="alert">
-                {usernameState.message}
-              </span>
-            ) : null}
-            {usernameState?.success ? (
-              <span className="text-sm text-emerald-600" role="status">
-                {usernameState.message}
-              </span>
-            ) : null}
-            {savedNickname ? (
-              <span className="text-sm text-emerald-600" role="status">
-                昵称已在本地记下（未提交服务器）
-              </span>
-            ) : null}
-          </div>
-        </form>
+            <div className="min-h-[20px]" aria-live="polite" aria-atomic="true">
+              {nicknameState && !nicknameState.success ? (
+                <span className="text-sm text-red-500" role="alert">
+                  {nicknameState.message}
+                </span>
+              ) : null}
+              {nicknameState?.success ? (
+                <span className="text-sm text-emerald-600" role="status">
+                  {nicknameState.message}
+                </span>
+              ) : null}
+            </div>
+          </form>
+        </div>
       </SurfaceCard>
 
       <SurfaceCard hover={false}>
@@ -185,8 +203,6 @@ export default function SettingsPanel({ username }: { username: string }) {
           />
         </div>
       </SurfaceCard>
-
-
     </PageShell>
   );
 }

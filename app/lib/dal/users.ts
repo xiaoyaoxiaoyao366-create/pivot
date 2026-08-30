@@ -54,3 +54,20 @@ export async function updateUsername(
   }
 }
 
+/** 更新昵称，成功返回 true */
+export async function updateNickname(
+  userId: number,
+  nickname: string,
+): Promise<boolean> {
+  try {
+    const [result] = await pool.query<ResultSetHeader>(
+      'UPDATE users SET nickname = ? WHERE id = ?',
+      [nickname, userId],
+    );
+    return result.affectedRows === 1;
+  } catch (error) {
+    console.error('数据库错误：', error);
+    throw error;
+  }
+}
+

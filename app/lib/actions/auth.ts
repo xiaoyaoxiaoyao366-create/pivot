@@ -11,9 +11,10 @@ import {
   clearSessionCookie,
   getCurrentUserJWTPid,
 } from '@/auth';
-import { fetchUserById, isUsernameTaken, updateUsername } from '@/app/lib/dal';
+import { fetchUserById, isUsernameTaken, updateUsername, updateNickname } from '@/app/lib/dal';
 import type { ActionResult, UserDB } from '@/app/lib/types';
 import {
+  changeNicknameSchema,
   changeUsernameSchema,
   firstIssueMessage,
   formValues,
@@ -154,6 +155,49 @@ export async function changeUsername(
     return { success: true, message: '源枢号已更新' };
   } catch (error) {
     console.error('更改用户名错误', error);
+    return { success: false, message: '更改失败，请稍后再试' };
+  }
+}
+
+/** 更改当前登录用户的昵称 */
+export async function changeNickname(
+  _prevState: ActionResult | undefined,
+  formData: FormData,
+): Promise<ActionResult> {
+  const userId = await getCurrentUserJWTPid();
+  if (!userId) {
+    return { success: false, message: '请先登录后再更改昵称' };
+  }
+
+  const parsed = changeNicknameSchema.safeParse(formValues(formData));
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: firstIssueMessage(parsed.error, '昵称不合法！'),
+    };
+  }
+
+  const { nickname } = parsed.data;
+
+  try {
+    const current = await fetchUserById(userId);
+    if (!current) {
+      return { success: false, message: '账号不存在，请重新登录后再试' };
+    }
+
+    if (current.nickname === nickname) {
+      return { success: true, message: '昵称未变更' };
+    }
+
+    const updated = await updateNickname(userId, nickname);
+    if (!updated) {
+      return { success: false, message: '更改失败，请稍后再试' };
+    }
+
+    revalidatePath('/mainpage', 'layout');
+    return { success: true, message: '昵称已更新' };
+  } catch (error) {
+    console.error('更改昵称错误', error);
     return { success: false, message: '更改失败，请稍后再试' };
   }
 }

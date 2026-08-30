@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getCurrentUserJWTPname } from "@/auth";
+import { getCurrentUserJWTP } from "@/auth";
+import { fetchUserById } from "@/app/lib/dal";
 import SettingsPanel from "@/app/ui/settings/settings-panel";
 
 export const metadata: Metadata = {
@@ -7,6 +8,12 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const username = (await getCurrentUserJWTPname()) || "";
-  return <SettingsPanel username={username} />;
+  const jwt = await getCurrentUserJWTP();
+  const user = jwt ? await fetchUserById(jwt.userId) : null;
+  return (
+    <SettingsPanel
+      username={user?.username ?? ""}
+      nickname={user?.nickname ?? ""}
+    />
+  );
 }
