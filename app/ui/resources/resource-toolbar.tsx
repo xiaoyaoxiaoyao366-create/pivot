@@ -10,6 +10,7 @@ import {
 } from '@heroicons/react/24/outline';
 import Search from '@/app/ui/components/search';
 import FilterChips from '@/app/ui/components/filter-chips';
+import { useResourceFilters } from '@/app/ui/resources/resource-filters-context';
 import {
   MAX_PRICE_YUAN,
   SECOND_HAND_POST_TYPES,
@@ -34,19 +35,14 @@ function parseYuanInput(raw: string): number | null {
   return n;
 }
 
-export default function ResourceToolbar({
-  sellingType,
-  postType,
-  priceNegotiable,
-  minPriceCent,
-  maxPriceCent,
-}: {
-  sellingType: string | null;
-  postType: string | null;
-  priceNegotiable: boolean;
-  minPriceCent: number | null;
-  maxPriceCent: number | null;
-}) {
+export default function ResourceToolbar() {
+  const {
+    sellingType,
+    postType,
+    priceNegotiable,
+    minPriceCent,
+    maxPriceCent,
+  } = useResourceFilters();
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const { replace } = useRouter();

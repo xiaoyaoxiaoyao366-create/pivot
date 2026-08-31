@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import ResourceToolbar from '@/app/ui/resources/resource-toolbar';
 import ResourceTable from '@/app/ui/resources/resource-table';
+import { ResourceFiltersProvider } from '@/app/ui/resources/resource-filters-context';
 import { countTodaySecondHandPosts } from '@/app/lib/dal';
 import { resourcesSearchParamsSchema } from '@/app/lib/validations';
+import type { ResourceFiltersValue } from '@/app/ui/resources/resource-filters-context';
 
 export const metadata: Metadata = {
   title: '源枢二手资源系统',
@@ -23,12 +25,14 @@ export default async function Page({
 }) {
   const params = await searchParams;
   const parsed = resourcesSearchParamsSchema.safeParse(params ?? {});
-  const query = parsed.success ? parsed.data.query : '';
-  const sellingType = parsed.success ? parsed.data.sellingType : null;
-  const postType = parsed.success ? parsed.data.postType : null;
-  const priceNegotiable = parsed.success ? parsed.data.priceNegotiable : false;
-  const minPriceCent = parsed.success ? parsed.data.minPriceCent : null;
-  const maxPriceCent = parsed.success ? parsed.data.maxPriceCent : null;
+  const filters: ResourceFiltersValue = {
+    query: parsed.success ? parsed.data.query : '',
+    sellingType: parsed.success ? parsed.data.sellingType : null,
+    postType: parsed.success ? parsed.data.postType : null,
+    priceNegotiable: parsed.success ? parsed.data.priceNegotiable : false,
+    minPriceCent: parsed.success ? parsed.data.minPriceCent : null,
+    maxPriceCent: parsed.success ? parsed.data.maxPriceCent : null,
+  };
 
   const todayCount = await countTodaySecondHandPosts();
 
@@ -44,30 +48,19 @@ export default async function Page({
         <p className="text-sm text-[var(--color-muted)]">分类、搜索——又快又准</p>
       </header>
 
-      <Suspense fallback={null}>
-        <ResourceToolbar
-          sellingType={sellingType}
-          postType={postType}
-          priceNegotiable={priceNegotiable}
-          minPriceCent={minPriceCent}
-          maxPriceCent={maxPriceCent}
-        />
-      </Suspense>
+      <ResourceFiltersProvider value={filters}>
+        <Suspense fallback={null}>
+          <ResourceToolbar />
+        </Suspense>
 
-      <Suspense
-        fallback={
-          <p className="py-16 text-center text-sm text-[var(--color-muted)]">加载中…</p>
-        }
-      >
-        <ResourceTable
-          query={query}
-          sellingType={sellingType}
-          postType={postType}
-          priceNegotiable={priceNegotiable}
-          minPriceCent={minPriceCent}
-          maxPriceCent={maxPriceCent}
-        />
-      </Suspense>
+        <Suspense
+          fallback={
+            <p className="py-16 text-center text-sm text-[var(--color-muted)]">加载中…</p>
+          }
+        >
+          <ResourceTable filters={filters} />
+        </Suspense>
+      </ResourceFiltersProvider>
     </div>
   );
 }
