@@ -245,6 +245,42 @@ async function mapWithConcurrency<T, R>(
 
 // ---------- 3. 入库 ----------
 
+/** 查出库中已有的来源消息 id，用于预处理阶段去重（跳过已入库的消息，不再送 LLM） */
+async function fetchExistingSourceMsgIds(): Promise<Set<string>> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    'SELECT source_msg_id FROM second_hand_posts WHERE source_msg_id IS NOT NULL',
+  );
+  return new Set(rows.map((r) => String(r.source_msg_id)));
+}
+
+/** 预处理去重：跳过已入库的消息，并去掉同一文件内的重复消息 id */
+function dedupeCandidates(candidates: Candidate[], existingIds: Set<string>): Candidate[] {
+  const seen = new Set<string>();
+  const fresh: Candidate[] = [];
+  let droppedExisting = 0;
+  let droppedInFile = 0;
+  for (const c of candidates) {
+    if (!c.id) {
+      fresh.push(c);
+      continue;
+    }
+    if (existingIds.has(c.id)) {
+      droppedExisting++;
+      continue;
+    }
+    if (seen.has(c.id)) {
+      droppedInFile++;
+      continue;
+    }
+    seen.add(c.id);
+    fresh.push(c);
+  }
+  console.log(
+    `预处理去重：跳过已入库 ${droppedExisting} 条，文件内重复 ${droppedInFile} 条，剩余 ${fresh.length} 条送 LLM`,
+  );
+  return fresh;
+}
+
 interface ConfirmedPost {
   candidate: Candidate;
   itemName: string;
@@ -252,7 +288,6 @@ interface ConfirmedPost {
   priceCent: number | null;
   postType: (typeof POST_TYPES)[number];
 }
-
 const userIdCache = new Map<string, number>();
 
 async function findOrCreateUser(uin: string, nickname: string): Promise<number> {
@@ -279,12 +314,16 @@ async function findOrCreateUser(uin: string, nickname: string): Promise<number> 
   return result.insertId;
 }
 
-async function insertPost(post: ConfirmedPost): Promise<void> {
+/** 插入一条二手帖；返回 'inserted' | 'duplicate'（按 消息id+物品名 去重） */
+async function insertPost(post: ConfirmedPost): Promise<'inserted' | 'duplicate'> {
   const authorId = await findOrCreateUser(post.candidate.uin, post.candidate.nickname);
-  await pool.query(
-    `INSERT INTO second_hand_posts
-       (author_id, post_item_name, price_cent, content, selling_type, post_type, create_time, imgs_url)
-     VALUES (?, ?, ?, ?, ?, ?, ?, NULL)`,
+  const sourceMsgId = post.candidate.id || null;
+  // 有消息 id 时用 INSERT IGNORE 命中唯一索引即跳过；无 id 无法去重，直接插入
+  const verb = sourceMsgId ? 'INSERT IGNORE' : 'INSERT';
+  const [result] = await pool.query<ResultSetHeader>(
+    `${verb} INTO second_hand_posts
+       (author_id, post_item_name, price_cent, content, selling_type, post_type, create_time, imgs_url, source_msg_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
     [
       authorId,
       post.itemName,
@@ -293,8 +332,10 @@ async function insertPost(post: ConfirmedPost): Promise<void> {
       post.sellingType,
       post.postType,
       new Date(post.candidate.time),
+      sourceMsgId,
     ],
   );
+  return result.affectedRows === 1 ? 'inserted' : 'duplicate';
 }
 
 // ---------- 主流程 ----------
@@ -307,6 +348,7 @@ async function main() {
     process.exit(1);
   }
   const candidates = collectCandidates(jsonPath);
+  const freshCandidates = dedupeCandidates(candidates, await fetchExistingSourceMsgIds());
 
   const openai = new OpenAI({
     baseURL: process.env.LLM_BASE_URL,
@@ -314,8 +356,8 @@ async function main() {
   });
 
   const batches: Candidate[][] = [];
-  for (let i = 0; i < candidates.length; i += BATCH_SIZE) {
-    batches.push(candidates.slice(i, i + BATCH_SIZE));
+  for (let i = 0; i < freshCandidates.length; i += BATCH_SIZE) {
+    batches.push(freshCandidates.slice(i, i + BATCH_SIZE));
   }
 
   let doneBatches = 0;
@@ -360,15 +402,19 @@ async function main() {
   }
 
   let inserted = 0;
+  let duplicated = 0;
   for (const post of confirmed) {
     try {
-      await insertPost(post);
-      inserted++;
+      const result = await insertPost(post);
+      if (result === 'inserted') inserted++;
+      else duplicated++;
     } catch (error) {
       console.error(`入库失败（消息 id=${post.candidate.id}）：`, error);
     }
   }
-  console.log(`入库完成：成功 ${inserted}/${confirmed.length} 条，新建用户 ${userIdCache.size} 个以内（含已存在）`);
+  console.log(
+    `入库完成：新增 ${inserted} 条，跳过重复 ${duplicated} 条，共处理 ${confirmed.length} 条`,
+  );
 }
 
 main()
