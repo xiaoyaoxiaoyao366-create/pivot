@@ -300,7 +300,12 @@ async function insertPost(post: ConfirmedPost): Promise<void> {
 // ---------- 主流程 ----------
 
 async function main() {
-  const jsonPath = path.join(process.cwd(), 'app', 'lib', 'example.json');
+  const args = process.argv.slice(2).filter((a) => a !== "--dry-run" && a !== "--");
+  const jsonPath = args[0];
+  if (!jsonPath) {
+    console.error("用法: pnpm import:second-hand -- <json路径>");
+    process.exit(1);
+  }
   const candidates = collectCandidates(jsonPath);
 
   const openai = new OpenAI({
