@@ -11,7 +11,7 @@ const PROTECTED_PATHS = ['/mainpage/campuswall/create'];
 // 公开路径（不需要登录）
 const PUBLIC_PATHS = ['/login', '/register', '/api'];
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // 1. 检查是否是公开路径
