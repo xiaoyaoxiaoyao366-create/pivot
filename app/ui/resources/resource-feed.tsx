@@ -34,9 +34,11 @@ function getScrollParent(el: HTMLElement | null): Element | null {
 export default function ResourceFeed({
   initialPosts,
   initialCursor,
+  openSecondHandPostId,
 }: {
-  initialPosts: SecondHandCardProps[];
+  initialPosts: Omit<SecondHandCardProps, 'openSecondHandPostId'>[];
   initialCursor: SecondHandListCursor | null;
+  openSecondHandPostId: number | null;
 }) {
   const {
     query,
@@ -114,7 +116,10 @@ export default function ResourceFeed({
     );
   }
 
-  const columns: SecondHandCardProps[][] = Array.from({ length: columnCount }, () => []);
+  const columns: Omit<SecondHandCardProps, 'openSecondHandPostId'>[][] = Array.from(
+    { length: columnCount },
+    () => [],
+  );
   posts.forEach((post, index) => {
     columns[index % columnCount].push(post);
   });
@@ -126,7 +131,7 @@ export default function ResourceFeed({
           <div key={columnIndex} className="flex min-w-0 flex-1 flex-col">
             {columnPosts.map((post) => (
               <div key={post.postId} className="mb-4">
-                <SecondHandCard {...post} />
+                <SecondHandCard {...post} openSecondHandPostId={openSecondHandPostId} />
               </div>
             ))}
           </div>

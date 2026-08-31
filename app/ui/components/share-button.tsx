@@ -1,6 +1,7 @@
 'use client';
 
 import { sharePost } from '@/app/lib/actions';
+import type { ActionResult } from '@/app/lib/types';
 import { displayCount } from '@/app/lib/utils';
 import { CopyToast, useCopyToast } from '@/app/ui/components/copy-toast';
 import { useState } from 'react';
@@ -11,6 +12,14 @@ interface ShareButtonProps {
   /** 展示文案前缀，弹窗内用「分享」 */
   label?: string;
   className?: string;
+  /** 自定义分享链接；默认校园墙 deep-link */
+  buildShareUrl?: (postId: number) => string;
+  /** 服务端累计分享；默认 sharePost（校园墙） */
+  onShareCounted?: (postId: number) => Promise<ActionResult>;
+}
+
+function defaultCampusWallShareUrl(postId: number) {
+  return `${window.location.origin}/mainpage/campuswall?postId=${postId}`;
 }
 
 // 分享按钮：生成帖子展开页 URL → 复制到剪贴板 → 居中提示 → 服务端累计分享数
@@ -19,17 +28,20 @@ export default function ShareButton({
   shareCount,
   label,
   className = 'inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-sky-50 hover:text-[var(--color-brand-blue)] cursor-pointer',
+  buildShareUrl = defaultCampusWallShareUrl,
+  onShareCounted = sharePost,
 }: ShareButtonProps) {
   const [localShareCount, setLocalShareCount] = useState(shareCount);
   const { toastMessage, flashToast, mounted } = useCopyToast();
 
-  const handleShare = async () => {
-    const url = `${window.location.origin}/mainpage/campuswall?postId=${postId}`;
+  const handleShare = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const url = buildShareUrl(postId);
     try {
       await navigator.clipboard.writeText(url);
       flashToast('链接已复制到剪切板');
       setLocalShareCount((prev) => prev + 1);
-      void sharePost(postId);
+      void onShareCounted(postId);
     } catch {
       flashToast('复制失败，请手动复制');
     }

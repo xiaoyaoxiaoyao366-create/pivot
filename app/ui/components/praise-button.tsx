@@ -20,6 +20,7 @@ export default function PraiseButton({ postId, praiseCount, isPraised }: PraiseB
   const rippleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleTogglePraise = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
     // 计算光标相对于按钮的位置，作为涟漪扩散的起点
     const rect = btnRef.current?.getBoundingClientRect();
     if (rect) {

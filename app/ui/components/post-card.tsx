@@ -110,16 +110,17 @@ export default function PostCard({
   return (
     <>
       {/* —— 列表中的卡片（正常态） —— */}
-      <article className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 ease-out hover:scale-101 hover:border-[var(--color-brand-purple)]/30 hover:shadow-[0_16px_32px_-16px_rgba(147,109,255,0.45)] sm:p-5">
+      <article
+        role="button"
+        onClick={handleViewPost}
+        className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 ease-out hover:scale-101 hover:border-[var(--color-brand-purple)]/30 hover:shadow-[0_16px_32px_-16px_rgba(147,109,255,0.45)] sm:p-5 cursor-pointer">
 
         <PostBody {...postBodyProps} expandable onExpand={modal.openFront} />
 
         <footer className="mt-4 flex flex-wrap items-center gap-1 border-t border-slate-100 pt-3 text-slate-400">
           <button
-            type="button"
-            onClick={handleViewPost}
-            aria-label="查看帖子"
-            className="mr-auto inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs transition-colors hover:bg-[var(--color-lavender-light)] hover:text-[var(--color-brand-purple)] cursor-pointer"
+            aria-label="看过的人"
+            className="mr-auto inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs transition-colors hover:text-[var(--color-brand-purple)] cursor-pointer"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.964-7.178z" />
@@ -130,10 +131,13 @@ export default function PostCard({
 
           <PraiseButton postId={postId} praiseCount={praiseCount} isPraised={isPraised} />
 
-          {/* 评论按钮：打开翻牌面板 */}
+          {/* 评论按钮：打开翻牌面板背面（评论区），阻止冒泡以免触发卡片的 openFront */}
           <button
             type="button"
-            onClick={modal.open}
+            onClick={(e) => {
+              e.stopPropagation();
+              modal.open();
+            }}
             className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-sky-50 hover:text-[var(--color-brand-blue)] cursor-pointer"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
@@ -150,7 +154,10 @@ export default function PostCard({
           {isAdmin && (
             <button
               type="button"
-              onClick={handleDelete}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleDelete();
+              }}
               disabled={isDeleting}
               aria-label="删除帖子"
               title="删除帖子"

@@ -127,7 +127,7 @@ export async function fetchPostById(
 export async function fetchPraisedPostsByUser(userId: number): Promise<PostCardDB[]> {
   try {
     const [rows] = await pool.query(
-      `${POST_SELECT} WHERE p.is_deleted = 0 AND up.user_id IS NOT NULL ORDER BY up.created_at DESC`,
+      `${POST_SELECT} WHERE p.is_deleted = 0 AND up.user_id IS NOT NULL ORDER BY up.create_time DESC`,
       [userId, userId],
     );
     return rows as PostCardDB[];
@@ -141,12 +141,63 @@ export async function fetchPraisedPostsByUser(userId: number): Promise<PostCardD
 export async function fetchFavoritedPostsByUser(userId: number): Promise<PostCardDB[]> {
   try {
     const [rows] = await pool.query(
-      `${POST_SELECT} WHERE p.is_deleted = 0 AND uf.user_id IS NOT NULL ORDER BY uf.created_at DESC`,
+      `${POST_SELECT} WHERE p.is_deleted = 0 AND uf.user_id IS NOT NULL ORDER BY uf.create_time DESC`,
       [userId, userId],
     );
     return rows as PostCardDB[];
   } catch (error) {
     console.error('数据库错误：', error);
     throw new Error('无法获取收藏帖子！');
+  }
+}
+
+export interface HomeHotPostsResult {
+  /** 选中日历日相对今天的偏移：0=今天，1=昨天… */
+  dayOffset: number;
+  posts: PostCardDB[];
+}
+
+/**
+ * 首页校园墙热帖：优先取今天 create_time 中点赞最高的几条；
+ * 若当天无帖则回退到昨天，再往前推，最多回溯 maxLookbackDays 天。
+ */
+export async function fetchHomeHotPosts(
+  limit = 5,
+  maxLookbackDays = 30,
+  currentUserId = 0,
+): Promise<HomeHotPostsResult> {
+  const safeLimit = Math.max(1, Math.min(Math.floor(limit), 20));
+  const safeLookback = Math.max(1, Math.min(Math.floor(maxLookbackDays), 90));
+
+  try {
+    const [dayRows] = await pool.query(
+      `SELECT DATEDIFF(CURDATE(), DATE(create_time)) AS dayOffset
+       FROM post_cards
+       WHERE is_deleted = 0
+         AND create_time >= CURDATE() - INTERVAL ? DAY
+         AND create_time < CURDATE() + INTERVAL 1 DAY
+       ORDER BY create_time DESC
+       LIMIT 1`,
+      [safeLookback],
+    );
+    const dayList = dayRows as Array<{ dayOffset: number }>;
+    if (dayList.length === 0) {
+      return { dayOffset: 0, posts: [] };
+    }
+
+    const dayOffset = Number(dayList[0].dayOffset);
+    const [rows] = await pool.query(
+      `${POST_SELECT}
+       WHERE p.is_deleted = 0
+         AND p.create_time >= CURDATE() - INTERVAL ? DAY
+         AND p.create_time < CURDATE() - INTERVAL ? DAY + INTERVAL 1 DAY
+       ORDER BY p.praise_count DESC, p.post_id DESC
+       LIMIT ${safeLimit}`,
+      [currentUserId, currentUserId, dayOffset, dayOffset],
+    );
+    return { dayOffset, posts: rows as PostCardDB[] };
+  } catch (error) {
+    console.error('数据库错误：', error);
+    throw new Error('无法获取校园墙热帖！');
   }
 }

@@ -7,7 +7,7 @@ import {
   ArrowRightIcon,
 } from "@heroicons/react/24/outline";
 import { PageShell, SurfaceCard } from "@/app/ui/components/page-frame";
-import { MOCK_ACTIVITIES, MOCK_FEED } from "@/app/ui/mock/campus";
+import { formatPriceCent } from "@/app/lib/utils";
 
 const displayFont = localFont({
   src: "../../庞门正道粗书体6.0.ttf",
@@ -18,6 +18,12 @@ function greetingByHour(hour: number) {
   if (hour < 12) return "早上好";
   if (hour < 18) return "下午好";
   return "晚上好";
+}
+
+function hotPostsHeading(dayOffset: number) {
+  if (dayOffset <= 0) return "今日校园墙热帖";
+  if (dayOffset === 1) return "昨日校园墙热帖";
+  return `${dayOffset} 天前校园墙热帖`;
 }
 
 const shortcuts = [
@@ -39,10 +45,34 @@ const shortcuts = [
     hint: "讲座与社团",
     icon: CalendarDaysIcon,
   },
-
 ];
 
-export default function HomeDashboard({ username }: { username: string }) {
+export type HomeSecondHandItem = {
+  postId: number;
+  postItemName: string;
+  priceCent: number | null;
+  sellingType: string;
+  postType: string;
+};
+
+export type HomeHotPostItem = {
+  postId: number;
+  title: string;
+  postType: string | null;
+  praiseCount: number;
+};
+
+export default function HomeDashboard({
+  username,
+  todaySecondHand,
+  hotPosts,
+  hotPostsDayOffset,
+}: {
+  username: string;
+  todaySecondHand: HomeSecondHandItem[];
+  hotPosts: HomeHotPostItem[];
+  hotPostsDayOffset: number;
+}) {
   const now = new Date();
   const greeting = greetingByHour(now.getHours());
   const dateLabel = now.toLocaleDateString("zh-CN", {
@@ -50,7 +80,6 @@ export default function HomeDashboard({ username }: { username: string }) {
     day: "numeric",
     weekday: "long",
   });
-  const upcoming = MOCK_ACTIVITIES.slice(0, 3);
 
   return (
     <PageShell>
@@ -92,47 +121,60 @@ export default function HomeDashboard({ username }: { username: string }) {
       </section>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-        <section aria-labelledby="home-agenda">
+        <section aria-labelledby="home-second-hand">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2
-              id="home-agenda"
+              id="home-second-hand"
               className="text-sm font-semibold text-[var(--color-charcoal)]"
             >
-              接下来的活动
+              今日上新的二手
             </h2>
             <Link
-              href="/mainpage/activities"
+              href="/mainpage/resources"
               className="text-xs font-medium text-[var(--color-brand-purple)] hover:text-[var(--color-brand-deep-purple)]"
             >
-              查看全部
+              查看更多
             </Link>
           </div>
-          <ol className="space-y-3">
-            {upcoming.map((item) => (
-              <li key={item.id}>
-                <SurfaceCard>
-                  <div className="flex gap-4">
-                    <div className="flex h-16 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-[var(--color-lavender-light)]">
-                      <span className="text-[11px] text-[var(--color-brand-deep-purple)]">
-                        {item.month}
-                      </span>
-                      <span className="text-xl font-semibold leading-none text-[var(--color-brand-deep-purple)]">
-                        {item.day}
-                      </span>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-[var(--color-charcoal)]">
-                        {item.title}
-                      </p>
-                      <p className="mt-1 text-xs text-[var(--color-muted)]">
-                        {item.weekday} {item.time} · {item.place}
-                      </p>
-                    </div>
-                  </div>
-                </SurfaceCard>
-              </li>
-            ))}
-          </ol>
+          {todaySecondHand.length === 0 ? (
+            <SurfaceCard hover={false}>
+              <p className="text-sm text-[var(--color-muted)]">
+                今天还没有新上架的二手帖，去二手资源逛逛吧。
+              </p>
+            </SurfaceCard>
+          ) : (
+            <ul className="space-y-3">
+              {todaySecondHand.map((item) => (
+                <li key={item.postId}>
+                  <Link
+                    href={`/mainpage/resources?secondHandPostId=${item.postId}`}
+                    className="block min-w-0"
+                  >
+                    <SurfaceCard>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-[var(--color-charcoal)]">
+                            {item.postItemName}
+                          </p>
+                          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted)]">
+                            <span className="rounded-full bg-[var(--color-lavender-light)] px-2 py-0.5 font-medium text-[var(--color-brand-deep-purple)]">
+                              {item.sellingType}
+                            </span>
+                            {item.postType ? (
+                              <span>{item.postType}</span>
+                            ) : null}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-sm font-semibold text-[var(--color-brand-purple)]">
+                          {formatPriceCent(item.priceCent)}
+                        </span>
+                      </div>
+                    </SurfaceCard>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section aria-labelledby="home-feed">
@@ -141,33 +183,42 @@ export default function HomeDashboard({ username }: { username: string }) {
               id="home-feed"
               className="text-sm font-semibold text-[var(--color-charcoal)]"
             >
-              校园墙片段
+              {hotPostsHeading(hotPostsDayOffset)}
             </h2>
             <Link
               href="/mainpage/campuswall"
               className="text-xs font-medium text-[var(--color-brand-purple)] hover:text-[var(--color-brand-deep-purple)]"
             >
-              去校园墙
+              查看更多
             </Link>
           </div>
           <SurfaceCard hover={false} className="divide-y divide-slate-100 p-0">
-            {MOCK_FEED.map((item) => (
-              <Link
-                key={item.id}
-                href={item.href}
-                className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-[var(--color-lavender-light)]/60"
-              >
-                <span className="rounded-full bg-[var(--color-lavender-light)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-brand-deep-purple)]">
-                  {item.tag}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-sm text-[var(--color-charcoal)]">
-                  {item.title}
-                </span>
-              </Link>
-            ))}
+            {hotPosts.length === 0 ? (
+              <p className="px-5 py-3.5 text-sm text-[var(--color-muted)]">
+                近 30 天暂无校园墙帖子。
+              </p>
+            ) : (
+              hotPosts.map((item) => (
+                <Link
+                  key={item.postId}
+                  href={`/mainpage/campuswall?postId=${item.postId}`}
+                  className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-[var(--color-lavender-light)]/60"
+                >
+                  <span className="rounded-full bg-[var(--color-lavender-light)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-brand-deep-purple)]">
+                    {item.postType?.trim() || "校园墙"}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm text-[var(--color-charcoal)]">
+                    {item.title}
+                  </span>
+                  <span className="shrink-0 text-[11px] text-[var(--color-muted)]">
+                    {item.praiseCount} 赞
+                  </span>
+                </Link>
+              ))
+            )}
           </SurfaceCard>
         </section>
       </div>
-    </PageShell >
+    </PageShell>
   );
 }

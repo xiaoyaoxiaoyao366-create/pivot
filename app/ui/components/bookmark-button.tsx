@@ -17,7 +17,8 @@ interface BookmarkButtonProps {
 export default function BookmarkButton({ postId, isFavorited, className = defaultClassName }: BookmarkButtonProps) {
   const [saved, setSaved] = useState(Boolean(isFavorited));
 
-  const handleToggle = () => {
+  const handleToggle = (e: React.MouseEvent) => {
+    e.stopPropagation();
     const nextSaved = !saved;
     setSaved(nextSaved);
     handleToggleFavorite(postId);

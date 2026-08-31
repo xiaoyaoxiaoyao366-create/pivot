@@ -270,12 +270,12 @@ post_comments
 user_praises（点赞记录，联合主键 user_id + post_id）
 ├── user_id               FK→ users.id
 ├── post_id               FK→ post_cards.post_id
-└── created_at            DATETIME，默认 CURRENT_TIMESTAMP
+└── create_time            DATETIME，默认 CURRENT_TIMESTAMP
 
 user_favorites（收藏记录，联合主键 user_id + post_id）
 ├── user_id               FK→ users.id
 ├── post_id               FK→ post_cards.post_id
-└── created_at            DATETIME，默认 CURRENT_TIMESTAMP
+└── create_time            DATETIME，默认 CURRENT_TIMESTAMP
 ```
 
 > 关联约定：`post_cards.author_id`、`post_comments.user_id` 均以 `users.id` 关联；JWT 载荷直接携带 `userId`，写入时经 `getCurrentUserJWTPid()` 取得。

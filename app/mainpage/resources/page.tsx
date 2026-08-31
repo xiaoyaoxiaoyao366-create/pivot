@@ -21,6 +21,7 @@ export default async function Page({
     negotiable?: string;
     minPrice?: string;
     maxPrice?: string;
+    secondHandPostId?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -33,6 +34,9 @@ export default async function Page({
     minPriceCent: parsed.success ? parsed.data.minPriceCent : null,
     maxPriceCent: parsed.success ? parsed.data.maxPriceCent : null,
   };
+  const openSecondHandPostId = parsed.success
+    ? (parsed.data.secondHandPostId ?? null)
+    : null;
 
   const todayCount = await countTodaySecondHandPosts();
 
@@ -58,7 +62,7 @@ export default async function Page({
             <p className="py-16 text-center text-sm text-[var(--color-muted)]">加载中…</p>
           }
         >
-          <ResourceTable filters={filters} />
+          <ResourceTable filters={filters} openSecondHandPostId={openSecondHandPostId} />
         </Suspense>
       </ResourceFiltersProvider>
     </div>

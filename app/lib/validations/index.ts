@@ -101,6 +101,11 @@ export const sharePostSchema = z.object({
   postId: postIdSchema,
 });
 
+/** 二手帖分享累计，复用 postIdSchema */
+export const shareSecondHandPostSchema = z.object({
+  postId: postIdSchema,
+});
+
 export const viewPostSchema = z.object({
   postId: postIdSchema,
 });
@@ -238,6 +243,11 @@ export const resourcesSearchParamsSchema = z
     negotiable: negotiableParam.catch(false),
     minPrice: optionalPriceYuanParam.catch(null),
     maxPrice: optionalPriceYuanParam.catch(null),
+    secondHandPostId: z.preprocess((value) => {
+      if (value === undefined || value === null || value === '') return null;
+      const parsed = postIdSchema.safeParse(value);
+      return parsed.success ? parsed.data : null;
+    }, z.number().positive().nullable().catch(null)),
   })
   .transform((data) =>
     normalizePriceFilter({
@@ -247,6 +257,7 @@ export const resourcesSearchParamsSchema = z
       priceNegotiable: data.negotiable,
       minPriceCent: data.minPrice == null ? null : yuanToCent(data.minPrice),
       maxPriceCent: data.maxPrice == null ? null : yuanToCent(data.maxPrice),
+      secondHandPostId: data.secondHandPostId,
     }),
   );
 
@@ -270,6 +281,7 @@ export type ChangeUsernameInput = z.infer<typeof changeUsernameSchema>;
 export type ChangeNicknameInput = z.infer<typeof changeNicknameSchema>;
 export type CreatePostInput = z.infer<typeof createPostSchema>;
 export type SharePostInput = z.infer<typeof sharePostSchema>;
+export type ShareSecondHandPostInput = z.infer<typeof shareSecondHandPostSchema>;
 export type ViewPostInput = z.infer<typeof viewPostSchema>;
 export type DeletePostInput = z.infer<typeof deletePostSchema>;
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;

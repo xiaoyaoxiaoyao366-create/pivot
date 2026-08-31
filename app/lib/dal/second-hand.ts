@@ -21,6 +21,7 @@ const SECOND_HAND_SELECT = `
     p.post_type as postType,
     p.imgs_url as imgsUrl,
     p.create_time as createTime,
+    p.share_count as shareCount,
     u.user_qq_number as authorQQNumber,
     u.username as authorUsername,
     u.nickname as authorNickname
@@ -141,5 +142,42 @@ export async function countTodaySecondHandPosts(): Promise<number> {
   } catch (error) {
     console.error('数据库错误：', error);
     throw new Error('无法统计今日更新！');
+  }
+}
+
+/** 今日上新的二手帖（出售 / 求购均包含），按 create_time 新到旧 */
+export async function fetchTodaySecondHandPosts(
+  limit = 6,
+): Promise<SecondHandPostDB[]> {
+  const safeLimit = Math.max(1, Math.min(Math.floor(limit), 20));
+  try {
+    const [rows] = await pool.query(
+      `${SECOND_HAND_SELECT}
+       WHERE p.create_time >= CURDATE()
+         AND p.create_time < CURDATE() + INTERVAL 1 DAY
+       ORDER BY p.create_time DESC, p.post_id DESC
+       LIMIT ${safeLimit}`,
+    );
+    return rows as SecondHandPostDB[];
+  } catch (error) {
+    console.error('数据库错误：', error);
+    throw new Error('无法获取今日二手帖！');
+  }
+}
+
+/** 按 id 查单条二手帖（深链展开用） */
+export async function fetchSecondHandPostById(
+  postId: number,
+): Promise<SecondHandPostDB | null> {
+  if (!postId) return null;
+  try {
+    const [rows] = await pool.query(`${SECOND_HAND_SELECT} WHERE p.post_id = ? LIMIT 1`, [
+      postId,
+    ]);
+    const list = rows as SecondHandPostDB[];
+    return list[0] ?? null;
+  } catch (error) {
+    console.error('数据库错误：', error);
+    return null;
   }
 }

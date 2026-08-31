@@ -13,6 +13,7 @@ export interface SecondHandPostDB {
   postType: string;
   imgsUrl: string | null;
   createTime: Date;
+  shareCount: number;
   authorQQNumber: string | number | null;
   authorUsername: string | null;
   authorNickname: string | null;

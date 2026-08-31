@@ -49,7 +49,8 @@ export default function PostBody({
   const createdAtIso = Number.isNaN(createdAt.getTime()) ? undefined : createdAt.toISOString();
   const loginHref = `/login?callbackUrl=${encodeURIComponent(pathname)}`;
 
-  const handleCopyQQ = async () => {
+  const handleCopyQQ = async (e: React.MouseEvent) => {
+    e.stopPropagation();
     try {
       await navigator.clipboard.writeText(String(authorQQNumber));
       flashToast('QQ号已复制到剪切板');
