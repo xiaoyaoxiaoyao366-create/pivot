@@ -5,8 +5,9 @@
  *   pnpm import:second-hand              正式运行（写数据库）
  *   pnpm import:second-hand -- --dry-run 只打印结果，不写数据库
  *
- * 流程：预过滤（丢系统消息/纯图片消息）-> 批量 LLM 判断并抽取
- *       -> 按 uin 补建 users 用户 -> 写入 second_hand_posts 表
+ * 流程：预过滤（丢系统消息/纯图片消息）
+ *       -> 预处理去重（已入库 id / 文件内重复 id / 同用户 24h 内相同正文）
+ *       -> 批量 LLM 判断并抽取 -> 按 uin 补建 users -> 写入 second_hand_posts
  */
 
 import './load-env';
@@ -253,30 +254,51 @@ async function fetchExistingSourceMsgIds(): Promise<Set<string>> {
   return new Set(rows.map((r) => String(r.source_msg_id)));
 }
 
-/** 预处理去重：跳过已入库的消息，并去掉同一文件内的重复消息 id */
+const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * 预处理去重：
+ * 1. 跳过已入库的消息 id
+ * 2. 去掉同一文件内的重复消息 id
+ * 3. 同用户在 24 小时内正文完全相同的新消息跳过（只保留窗口内首次）
+ */
 function dedupeCandidates(candidates: Candidate[], existingIds: Set<string>): Candidate[] {
-  const seen = new Set<string>();
+  const seenIds = new Set<string>();
+  /** key = uin + 正文 → 已保留消息的时间戳列表 */
+  const keptTimesByContent = new Map<string, number[]>();
   const fresh: Candidate[] = [];
   let droppedExisting = 0;
   let droppedInFile = 0;
+  let droppedSameContent = 0;
   for (const c of candidates) {
-    if (!c.id) {
-      fresh.push(c);
+    if (c.id) {
+      if (existingIds.has(c.id)) {
+        droppedExisting++;
+        continue;
+      }
+      if (seenIds.has(c.id)) {
+        droppedInFile++;
+        continue;
+      }
+      seenIds.add(c.id);
+    }
+    const contentKey = `${c.uin}\0${c.text}`;
+    const t = new Date(c.time).getTime();
+    const prevTimes = keptTimesByContent.get(contentKey) ?? [];
+    const within24h =
+      Number.isNaN(t)
+        ? prevTimes.length > 0 // 时间无效时：同用户同正文只留一条
+        : prevTimes.some((pt) => !Number.isNaN(pt) && Math.abs(t - pt) <= TWENTY_FOUR_HOURS_MS);
+    if (within24h) {
+      droppedSameContent++;
       continue;
     }
-    if (existingIds.has(c.id)) {
-      droppedExisting++;
-      continue;
-    }
-    if (seen.has(c.id)) {
-      droppedInFile++;
-      continue;
-    }
-    seen.add(c.id);
+    prevTimes.push(t); // 无效时间也会记入，保证后续同正文能被跳过
+    keptTimesByContent.set(contentKey, prevTimes);
     fresh.push(c);
   }
   console.log(
-    `预处理去重：跳过已入库 ${droppedExisting} 条，文件内重复 ${droppedInFile} 条，剩余 ${fresh.length} 条送 LLM`,
+    `预处理去重：跳过已入库 ${droppedExisting} 条，文件内重复 id ${droppedInFile} 条，同用户24h内相同正文 ${droppedSameContent} 条，剩余 ${fresh.length} 条送 LLM`,
   );
   return fresh;
 }
