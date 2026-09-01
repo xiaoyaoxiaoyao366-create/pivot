@@ -33,37 +33,7 @@ export function toDate(value: Date | string) {
   return value instanceof Date ? value : new Date(value);
 }
 
-/** 校园墙列表展示用：昵称兜底 + 未登录时隐藏 QQ */
-export function mapPostCardForClient<T extends {
-  authorNickname: string | null;
-  authorUsername: string;
-  authorQQNumber: string | number;
-}>(
-  post: T,
-  isLoggedIn: boolean,
-): Omit<T, 'authorNickname' | 'authorQQNumber'> & {
-  authorNickname: string;
-  hasAuthorQQ: boolean;
-  authorQQNumber: string | number;
-} {
-  return {
-    ...post,
-    authorNickname: post.authorNickname || post.authorUsername || '未知用户',
-    hasAuthorQQ: Boolean(post.authorQQNumber && String(post.authorQQNumber).trim()),
-    authorQQNumber: isLoggedIn ? post.authorQQNumber : '',
-  };
-}
-
-/** price_cent → 展示文案；null 为面议 */
-export function formatPriceCent(priceCent: number | null | undefined): string {
-  if (priceCent == null) return '面议';
-  const yuan = priceCent / 100;
-  if (Number.isInteger(yuan)) return `¥${yuan}`;
-  return `¥${yuan.toFixed(2)}`;
-}
-
-/** 二手列表展示用：昵称兜底 + 未登录时隐藏 QQ */
-export function mapSecondHandForClient<T extends {
+function mapAuthorForClient<T extends {
   authorNickname: string | null;
   authorUsername: string | null;
   authorQQNumber: string | number | null;
@@ -81,4 +51,30 @@ export function mapSecondHandForClient<T extends {
     hasAuthorQQ: Boolean(post.authorQQNumber && String(post.authorQQNumber).trim()),
     authorQQNumber: isLoggedIn && post.authorQQNumber ? post.authorQQNumber : '',
   };
+}
+
+/** 校园墙列表展示用：昵称兜底 + 未登录时隐藏 QQ */
+export function mapPostCardForClient<T extends {
+  authorNickname: string | null;
+  authorUsername: string;
+  authorQQNumber: string | number;
+}>(post: T, isLoggedIn: boolean) {
+  return mapAuthorForClient(post, isLoggedIn);
+}
+
+/** price_cent → 展示文案；null 为面议 */
+export function formatPriceCent(priceCent: number | null | undefined): string {
+  if (priceCent == null) return '面议';
+  const yuan = priceCent / 100;
+  if (Number.isInteger(yuan)) return `¥${yuan}`;
+  return `¥${yuan.toFixed(2)}`;
+}
+
+/** 二手列表展示用：昵称兜底 + 未登录时隐藏 QQ */
+export function mapSecondHandForClient<T extends {
+  authorNickname: string | null;
+  authorUsername: string | null;
+  authorQQNumber: string | number | null;
+}>(post: T, isLoggedIn: boolean) {
+  return mapAuthorForClient(post, isLoggedIn);
 }

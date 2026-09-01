@@ -1,7 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  buildModalQueryString,
+  useLockScrollOnEscape,
+  useModalPresence,
+} from '@/app/hooks/use-modal-presence';
 
 const QUERY_KEY = 'secondHandPostId';
 
@@ -18,42 +23,13 @@ export function useSecondHandModal({
 }: UseSecondHandModalOptions) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [mounted, setMounted] = useState(false);
-  const [visible, setVisible] = useState(false);
-  const unmountTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (unmountTimer.current) clearTimeout(unmountTimer.current);
-    };
-  }, []);
+  const { mounted, visible, show, hide } = useModalPresence();
 
   const buildQueryString = useCallback(
-    (nextPostId: number | null) => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (nextPostId === null) {
-        params.delete(QUERY_KEY);
-      } else {
-        params.set(QUERY_KEY, String(nextPostId));
-      }
-      const qs = params.toString();
-      return qs ? `?${qs}` : '';
-    },
+    (nextPostId: number | null) =>
+      buildModalQueryString(searchParams, QUERY_KEY, nextPostId),
     [searchParams],
   );
-
-  const show = useCallback(() => {
-    if (unmountTimer.current) clearTimeout(unmountTimer.current);
-    setMounted(true);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => setVisible(true));
-    });
-  }, []);
-
-  const hide = useCallback(() => {
-    setVisible(false);
-    unmountTimer.current = setTimeout(() => setMounted(false), 300);
-  }, []);
 
   const open = useCallback(() => {
     show();
@@ -65,18 +41,7 @@ export function useSecondHandModal({
     router.push(`/mainpage/resources${buildQueryString(null)}`, { scroll: false });
   }, [hide, router, buildQueryString]);
 
-  useEffect(() => {
-    if (!mounted) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
-    };
-    document.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [mounted, close]);
+  useLockScrollOnEscape(mounted, close);
 
   useEffect(() => {
     if (openSecondHandPostId === postId && !mounted) {

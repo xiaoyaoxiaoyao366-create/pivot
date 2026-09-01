@@ -1,35 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
+import { useCallback, useRef, useState, useTransition } from 'react';
 import SecondHandCard, { type SecondHandCardProps } from '@/app/ui/components/second-hand-card';
 import { fetchMoreSecondHandPosts } from '@/app/lib/actions';
 import type { SecondHandListCursor } from '@/app/lib/types';
 import { useResourceFilters } from '@/app/ui/resources/resource-filters-context';
-
-/** 与 Tailwind 断点对齐：xl=3 列，sm=2 列，其余 1 列 */
-function getColumnCount() {
-  if (window.matchMedia('(min-width: 1280px)').matches) return 3;
-  if (window.matchMedia('(min-width: 640px)').matches) return 2;
-  return 1;
-}
-
-function subscribeColumnCount(callback: () => void) {
-  const queries = ['(min-width: 1280px)', '(min-width: 640px)'].map((q) =>
-    window.matchMedia(q),
-  );
-  queries.forEach((mq) => mq.addEventListener('change', callback));
-  return () => queries.forEach((mq) => mq.removeEventListener('change', callback));
-}
-
-function getScrollParent(el: HTMLElement | null): Element | null {
-  let node = el?.parentElement ?? null;
-  while (node) {
-    const { overflowY } = getComputedStyle(node);
-    if (overflowY === 'auto' || overflowY === 'scroll') return node;
-    node = node.parentElement;
-  }
-  return null;
-}
+import {
+  splitIntoColumns,
+  useColumnCount,
+  useSentinelLoadMore,
+} from '@/app/hooks/use-column-feed';
 
 export default function ResourceFeed({
   initialPosts,
@@ -53,13 +33,7 @@ export default function ResourceFeed({
   const [isPending, startTransition] = useTransition();
   const sentinelRef = useRef<HTMLDivElement>(null);
   const loadingRef = useRef(false);
-  const [columnCount, setColumnCount] = useState(1);
-
-  useLayoutEffect(() => {
-    const update = () => setColumnCount(getColumnCount());
-    update();
-    return subscribeColumnCount(update);
-  }, []);
+  const columnCount = useColumnCount();
 
   const loadMore = useCallback(() => {
     if (!cursor || loadingRef.current) return;
@@ -88,25 +62,7 @@ export default function ResourceFeed({
     });
   }, [cursor, query, sellingType, postType, priceNegotiable, minPriceCent, maxPriceCent]);
 
-  useEffect(() => {
-    const sentinel = sentinelRef.current;
-    if (!sentinel || !cursor) return;
-
-    const scrollRoot = getScrollParent(sentinel);
-    const prefetchPx = Math.round((scrollRoot?.clientHeight ?? window.innerHeight) * 1.5);
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) loadMore();
-      },
-      {
-        root: scrollRoot,
-        rootMargin: `0px 0px ${prefetchPx}px 0px`,
-      },
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [cursor, loadMore]);
+  useSentinelLoadMore(sentinelRef, Boolean(cursor), loadMore);
 
   if (posts.length === 0) {
     return (
@@ -116,13 +72,7 @@ export default function ResourceFeed({
     );
   }
 
-  const columns: Omit<SecondHandCardProps, 'openSecondHandPostId'>[][] = Array.from(
-    { length: columnCount },
-    () => [],
-  );
-  posts.forEach((post, index) => {
-    columns[index % columnCount].push(post);
-  });
+  const columns = splitIntoColumns(posts, columnCount);
 
   return (
     <div>

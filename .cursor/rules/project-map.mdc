@@ -16,8 +16,12 @@ alwaysApply: true
 | 卡 / 弹窗 | `post-card` + `post-modal` | `second-hand-card` + `second-hand-modal` |
 | hook | `use-post-modal`（`open`=评论背面，`openFront`=正面） | `use-second-hand-modal` |
 | URL | `?postId=` | `?secondHandPostId=` |
+| 工具栏 | `ui/campuswall/campuswall-toolbar` | `ui/resources/resource-toolbar` |
+| 正文 | `post-body` | `second-hand-body` |
 
-共享按钮已 `stopPropagation`：`praise-button`、`bookmark-button`、`share-button`。卡片整卡 `onClick` 打开正面；卡片上的评论等自定义按钮必须自己 `stopPropagation` 再调 hook，否则会冒泡成 `openFront`。正文展示走 `post-body` / `expandable-post-text`，计数/时间/价格/匿 QQ 走 `app/lib/utils`（`displayCount`、`formatPostTime`、`formatPriceCent`、`mapPostCardForClient`、`mapSecondHandForClient`）。
+瀑布流列数/滚动父节点走 `hooks/use-column-feed`（`post-feed` / `resource-feed` 共用）。弹窗挂载/延迟卸载/锁滚动+ESC 走 `hooks/use-modal-presence`（两套 modal hook 仍分开，不合成）。登录/注册壳是 `ui/components/auth-page-shell`。个人主页 UI 是 `ui/profile/profile-view`。
+
+共享按钮已 `stopPropagation`：`praise-button`、`bookmark-button`、`share-button`。卡片整卡 `onClick` 打开正面；卡片上的评论等自定义按钮必须自己 `stopPropagation` 再调 hook，否则会冒泡成 `openFront`。正文展示走 `post-body` / `second-hand-body` / `expandable-post-text`，计数/时间/价格/匿 QQ 走 `app/lib/utils`（`displayCount`、`formatPostTime`、`formatPriceCent`、`mapPostCardForClient`、`mapSecondHandForClient`）。
 
 写/读数据：改帖走 `actions/posts` + `dal/posts`，评论走 `actions/comments`，二手走 `actions/second-hand` + `dal/second-hand`。新参数先加 Zod schema，不要在 action 里手写校验。Action 返回 `ActionResult`（`{ success, message }`）。
 

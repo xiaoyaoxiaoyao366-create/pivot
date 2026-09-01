@@ -1,9 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { fetchPostComments } from '@/app/lib/actions';
 import type { PostComment } from '@/app/ui/components/post-modal';
+import {
+  buildModalQueryString,
+  useLockScrollOnEscape,
+  useModalPresence,
+} from '@/app/hooks/use-modal-presence';
 
 interface UsePostModalOptions {
   postId: number;
@@ -17,11 +22,8 @@ interface UsePostModalOptions {
 export function usePostModal({ postId, initialCommentCount, openPostId }: UsePostModalOptions) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { mounted, visible, show: showPresence, hide } = useModalPresence();
 
-  // 面板是否挂载到 DOM（用于启用退出动画：先过渡再卸载）
-  const [mounted, setMounted] = useState(false);
-  // 面板是否处于可见态（驱动进入/退出过渡）
-  const [visible, setVisible] = useState(false);
   // false = 背面（评论），true = 正面（原帖）
   const [showFront, setShowFront] = useState(false);
   // 从后端拉取的评论列表
@@ -29,20 +31,10 @@ export function usePostModal({ postId, initialCommentCount, openPostId }: UsePos
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentCount, setCommentCount] = useState(initialCommentCount);
 
-  // 延迟卸载的定时器，避免快速开关时面板被误卸载
-  const unmountTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCommentCount(initialCommentCount);
   }, [initialCommentCount]);
-
-  // 组件卸载时清理延迟卸载定时器
-  useEffect(() => {
-    return () => {
-      if (unmountTimer.current) clearTimeout(unmountTimer.current);
-    };
-  }, []);
 
   const loadComments = useCallback(async () => {
     setCommentsLoading(true);
@@ -57,33 +49,18 @@ export function usePostModal({ postId, initialCommentCount, openPostId }: UsePos
     }
   }, [postId]);
 
-  const buildQueryString = useCallback((nextPostId: number | null) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (nextPostId === null) {
-      params.delete('postId');
-    } else {
-      params.set('postId', String(nextPostId));
-    }
-    const queryString = params.toString();
-    return queryString ? `?${queryString}` : '';
-  }, [searchParams]);
+  const buildQueryString = useCallback(
+    (nextPostId: number | null) => buildModalQueryString(searchParams, 'postId', nextPostId),
+    [searchParams],
+  );
 
   // 仅控制 modal 内部状态，不操作 URL
   // front=true 显示原帖正面（分享链接直达）；false 显示评论背面（点评论按钮）
   const show = useCallback((front = false) => {
     setShowFront(front);
-    if (unmountTimer.current) clearTimeout(unmountTimer.current);
-    setMounted(true);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => setVisible(true));
-    });
+    showPresence();
     loadComments();
-  }, [loadComments]);
-
-  const hide = useCallback(() => {
-    setVisible(false);
-    unmountTimer.current = setTimeout(() => setMounted(false), 300);
-  }, []);
+  }, [showPresence, loadComments]);
 
   const openAt = useCallback((front: boolean) => {
     show(front);
@@ -101,19 +78,7 @@ export function usePostModal({ postId, initialCommentCount, openPostId }: UsePos
   const flipToFront = useCallback(() => setShowFront(true), []);
   const flipToBack = useCallback(() => setShowFront(false), []);
 
-  // 打开时锁定页面滚动 + ESC 关闭
-  useEffect(() => {
-    if (!mounted) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
-    };
-    document.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [mounted, close]);
+  useLockScrollOnEscape(mounted, close);
 
   // URL 中存在 postId 且匹配当前卡片时自动展开正面，不匹配时关闭
   useEffect(() => {
