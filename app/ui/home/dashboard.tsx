@@ -21,9 +21,7 @@ function greetingByHour(hour: number) {
 }
 
 function hotPostsHeading(dayOffset: number) {
-  if (dayOffset <= 0) return "今日校园墙热帖";
-  if (dayOffset === 1) return "昨日校园墙热帖";
-  return `${dayOffset} 天前校园墙热帖`;
+  return `校园墙热帖`;
 }
 
 const shortcuts = [

@@ -25,4 +25,4 @@ alwaysApply: true
 
 写/读数据：改帖走 `actions/posts` + `dal/posts`，评论走 `actions/comments`，二手走 `actions/second-hand` + `dal/second-hand`。新参数先加 Zod schema，不要在 action 里手写校验。Action 返回 `ActionResult`（`{ success, message }`）。
 
-QQ 导出入库只改 `scripts/import-second-hand.ts`：预过滤 `collectCandidates`，去重 `dedupeCandidates`（已入库 id / 文件内重复 id / 同用户 24h 内相同正文），再 LLM。监听入库是 `app/lib/qce-ingest.ts`。
+QQ 导出入库：管道在 `app/lib/import-second-hand.ts`（预过滤 `collectCandidatesFromData`，去重 已入库 id / 批内重复 id / 同用户 24h 内相同正文，再 LLM）。CLI 是 `scripts/import-second-hand.ts`；定时同步是 `app/lib/qce-ingest.ts` 调 `app/lib/qce-client.ts` 拉 QCE API。`normalizeMessage` 把合并转发写成导出 JSON 的 `type:forward`（有 `records` 递归拆，没有则用卡片 XML/ark 预览），下游 `expandMessage` 再拆帖。同步群白名单存 `qce_sync_groups` 表（DAL `dal/qce-sync-groups`），管理员在 `mainpage/admin/qce-groups`（侧栏「项目管理」）勾选，action 在 `actions/qce-admin`，保存后下一轮拉取生效。

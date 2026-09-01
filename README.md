@@ -64,7 +64,7 @@ pnpm run dev
 
 | 命令 | 说明 |
 |------|------|
-| `pnpm run dev` | 开发服务器；启动时会通过 `instrumentation.ts` 注册 QCE 导出目录监听 |
+| `pnpm run dev` | 开发服务器；启动时通过 `instrumentation.ts` 注册 QCE 定时同步 |
 | `pnpm run build` / `pnpm start` | 生产构建与启动 |
 | `pnpm lint` | ESLint |
 | `pnpm import:second-hand -- <json路径>` | 从 QQ 群导出 JSON 提取二手帖并入库 |
@@ -76,7 +76,7 @@ pnpm run dev
 
 流程概要：
 
-1. 预过滤（丢系统消息、无文字消息；`forward` 递归拆成单条）
+1. 预过滤（丢系统消息、无文字消息；`forward` 递归拆成单条。QCE API 的合并转发会先归一成这种 `forward`）
 2. 按库中已有 `source_msg_id` **预处理去重**（已入库消息不送 LLM）
 3. 批量调用 LLM 判断是否二手买卖并抽取物品名 / 求购出售 / 价格 / 类型
 4. 按 QQ 号（uin）查/建 `users`，写入 `second_hand_posts`（`INSERT IGNORE` 兜底）
@@ -91,11 +91,22 @@ pnpm import:second-hand -- "qce-exports/scheduled-exports/某群导出.json"
 ### QCE 自动入库（开发态）
 
 - `instrumentation.ts` 在 Node runtime 启动时调用 `startQceIngest()`
-- 监听目录：**`qce-exports/scheduled-exports/`**（不是 `exports/`）
-- 有新的 `.json` 时自动执行 `import:second-hand`，成功后删除该文件
-- `qce-exports/` 已在 `.gitignore` 中
+- 不再监听导出目录，而是**定时调 QCE HTTP API** 增量拉群消息，归一化后走同一条导入管道
+- 增量游标：`qce-exports/sync-state.json` 的 `lastRunAt`；`qce-exports/` 已在 `.gitignore` 中
+- 去重兜底：库中 `source_msg_id` 唯一索引 + `INSERT IGNORE`，窗口重叠不会重复入库
+- **群白名单存在数据库 `qce_sync_groups` 表**：管理员登录后侧栏「项目管理」可勾选要拉取的群，保存后下一轮拉取生效。首次使用先跑 `pnpm migrate:qce-sync-groups` 建表。表不存在时回退到环境变量 `QCE_SYNC_GROUPS`
 
-请保证 QCE 定时导出路径与上述目录一致，且 `pnpm run dev` 保持运行。
+`.env.local` 需要：
+
+| 变量 | 说明 |
+|------|------|
+| `QCE_BASE_URL` | 默认 `http://127.0.0.1:40653` |
+| `QCE_ACCESS_TOKEN` | QCE 容器 `security.json` 里的 accessToken |
+| `QCE_SYNC_GROUPS` | 逗号分隔的二手群号白名单（**备用**：管理员在「项目管理」页面配置后，以数据库为准） |
+| `QCE_SYNC_INTERVAL_MS` | 轮询间隔，默认 5 分钟 |
+| `QCE_SYNC_LOOKBACK_MS` | 首次运行回看窗口，默认 24 小时 |
+
+请保证 QCE 容器在跑且 `pnpm run dev` 保持运行。
 
 ## 项目结构（简）
 
@@ -105,7 +116,9 @@ app/
     actions/          # Server Actions（auth、posts、comments、second-hand…）
     dal/              # 仅服务端数据访问
     validations/      # Zod 校验
-    qce-ingest.ts     # 监听 QCE 导出并触发导入
+    qce-ingest.ts     # 定时调 QCE API 拉消息并触发导入
+    qce-client.ts     # QCE HTTP API 客户端与格式归一化
+    import-second-hand.ts # 二手导入管道（CLI 与定时同步共用）
   mainpage/           # 登录后业务页面
   ui/                 # 组件与布局
 scripts/
@@ -115,7 +128,7 @@ docs/
   backend-api.md      # API / 表结构说明
 auth.ts               # JWT 会话
 proxy.ts              # 路由鉴权（Next 16 proxy）
-instrumentation.ts    # 进程启动钩子（QCE 监听）
+instrumentation.ts    # 进程启动钩子（QCE 定时同步）
 ```
 
 ## 角色说明

@@ -7,12 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "import:second-hand": "tsx scripts/import-second-hand.ts"
+    "import:second-hand": "tsx scripts/import-second-hand.ts",
+    "migrate:qce-sync-groups": "tsx scripts/_migrate-add-qce-sync-groups.ts"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
     "bcryptjs": "^3.0.3",
-    "chokidar": "^5.0.0",
     "clsx": "^2.1.1",
     "dayjs": "^1.11.23",
     "jose": "^6.2.10",

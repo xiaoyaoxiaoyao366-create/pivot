@@ -17,6 +17,7 @@ import {
   Bars3Icon,
   XMarkIcon,
   BugAntIcon,
+  FolderIcon,
 } from "@heroicons/react/24/outline";
 import NavLink from "@/app/ui/components/NavLink";
 
@@ -26,6 +27,7 @@ const navItems = [
   { name: "校园墙", href: "/mainpage/campuswall", icon: NewspaperIcon },
   { name: "活动信息", href: "/mainpage/activities", icon: CalendarDaysIcon },
   { name: "设置", href: "/mainpage/settings", icon: Cog6ToothIcon },
+  { name: "项目管理", href: "/mainpage/admin/qce-groups", icon: FolderIcon, adminOnly: true },
   { name: "功能测试", href: "/mainpage/test", icon: BugAntIcon, adminOnly: true },
 ];
 
@@ -39,6 +41,7 @@ function isNavActive(pathname: string, href: string) {
 function getPageTitle(pathname: string): string {
   if (isNavActive(pathname, "/mainpage/profile")) return "个人主页";
   if (isNavActive(pathname, "/mainpage/test")) return "功能测试";
+  if (isNavActive(pathname, "/mainpage/admin")) return "项目管理";
   return navItems.find((item) => isNavActive(pathname, item.href))?.name ?? "首页";
 }
 
