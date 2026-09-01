@@ -12,7 +12,6 @@
 
 import './load-env';
 import fs from 'node:fs';
-import path from 'node:path';
 import crypto from 'node:crypto';
 import OpenAI from 'openai';
 import bcrypt from 'bcryptjs';
@@ -155,7 +154,7 @@ const SYSTEM_PROMPT = `你是校园二手交易群的消息分析助手。给你
 
 只输出 JSON，格式：{"results": [...]}`;
 
-function parseLlmResults(raw: string | null | undefined, batchSize: number): LlmResult[] | null {
+function parseLlmResults(raw: string | null | undefined): LlmResult[] | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw);
@@ -203,7 +202,7 @@ async function classifyBatch(openai: OpenAI, batch: Candidate[]): Promise<LlmRes
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const raw = await callLlm(openai, buildUserContent(payload));
-      const results = parseLlmResults(raw, batch.length);
+      const results = parseLlmResults(raw);
       if (results) return results;
       console.warn(`批次解析失败（第 ${attempt + 1} 次），${attempt === 0 ? '重试' : '降级逐条处理'}`);
     } catch (error) {
@@ -216,7 +215,7 @@ async function classifyBatch(openai: OpenAI, batch: Candidate[]): Promise<LlmRes
     batch.map(async (c, i) => {
       try {
         const raw = await callLlm(openai, buildUserContent([{ localIndex: i, text: c.text }]));
-        return parseLlmResults(raw, 1) ?? [];
+        return parseLlmResults(raw) ?? [];
       } catch {
         return [];
       }

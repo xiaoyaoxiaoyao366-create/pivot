@@ -3,17 +3,10 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { shareSecondHandPost } from '@/app/lib/actions';
-import { formatPostTime, toDate } from '@/app/lib/utils';
+import { formatPostTime, formatPriceCent, toDate } from '@/app/lib/utils';
 import ShareButton from '@/app/ui/components/share-button';
 import { CopyToast, useCopyToast } from '@/app/ui/components/copy-toast';
 import { useAuth } from '@/app/ui/providers/auth-provider';
-
-function formatPriceLabel(priceCent: number | null | undefined): string {
-  if (priceCent == null) return '面议';
-  const yuan = priceCent / 100;
-  if (Number.isInteger(yuan)) return `¥${yuan}`;
-  return `¥${yuan.toFixed(2)}`;
-}
 
 export interface SecondHandModalProps {
   postId: number;
@@ -56,7 +49,7 @@ export default function SecondHandModal({
   const createdAt = toDate(createTime);
   const createdAtIso = Number.isNaN(createdAt.getTime()) ? undefined : createdAt.toISOString();
   const loginHref = `/login?callbackUrl=${encodeURIComponent(pathname)}`;
-  const priceLabel = formatPriceLabel(priceCent);
+  const priceLabel = formatPriceCent(priceCent);
 
   const buildShareUrl = (id: number) => {
     const params = new URLSearchParams(searchParams.toString());

@@ -1,0 +1,24 @@
+---
+description: 本仓库复用入口与分层，先找这里再写新代码
+alwaysApply: true
+---
+
+# 项目地图
+
+分层（从上到下，不要新开一层）：`app/mainpage/*` 页面 → `app/ui/*` → `app/hooks/*` → `app/lib/actions` → `app/lib/dal` → `app/lib/db`。校验进 `app/lib/validations`，类型进 `app/lib/types`。Server Action 从 `@/app/lib/actions` 导入，DAL 从 `@/app/lib/dal` 导入，不要在组件里直连 `db`。
+
+两条产品线，对位复用，不要合成第三条：
+
+| | 校园墙 | 二手 |
+|---|---|---|
+| 页 | `mainpage/campuswall` | `mainpage/resources` |
+| 列表 | `ui/campuswall/post-feed` | `ui/resources/resource-feed` |
+| 卡 / 弹窗 | `post-card` + `post-modal` | `second-hand-card` + `second-hand-modal` |
+| hook | `use-post-modal`（`open`=评论背面，`openFront`=正面） | `use-second-hand-modal` |
+| URL | `?postId=` | `?secondHandPostId=` |
+
+共享按钮已 `stopPropagation`：`praise-button`、`bookmark-button`、`share-button`。卡片整卡 `onClick` 打开正面；卡片上的评论等自定义按钮必须自己 `stopPropagation` 再调 hook，否则会冒泡成 `openFront`。正文展示走 `post-body` / `expandable-post-text`，计数/时间/价格/匿 QQ 走 `app/lib/utils`（`displayCount`、`formatPostTime`、`formatPriceCent`、`mapPostCardForClient`、`mapSecondHandForClient`）。
+
+写/读数据：改帖走 `actions/posts` + `dal/posts`，评论走 `actions/comments`，二手走 `actions/second-hand` + `dal/second-hand`。新参数先加 Zod schema，不要在 action 里手写校验。Action 返回 `ActionResult`（`{ success, message }`）。
+
+QQ 导出入库只改 `scripts/import-second-hand.ts`：预过滤 `collectCandidates`，去重 `dedupeCandidates`（已入库 id / 文件内重复 id / 同用户 24h 内相同正文），再 LLM。监听入库是 `app/lib/qce-ingest.ts`。

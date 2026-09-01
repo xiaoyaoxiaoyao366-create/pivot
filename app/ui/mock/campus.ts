@@ -14,19 +14,6 @@ export interface MockActivity {
   status: "报名中" | "即将开始" | "已满员";
 }
 
-export type ResourceCategory = "教材" | "数码" | "生活" | "出行";
-
-export interface MockResource {
-  id: number;
-  title: string;
-  category: ResourceCategory;
-  price: number;
-  condition: string;
-  place: string;
-  seller: string;
-  summary: string;
-}
-
 export const MOCK_ACTIVITIES: MockActivity[] = [
   {
     id: 1,
@@ -93,73 +80,4 @@ export const MOCK_ACTIVITIES: MockActivity[] = [
     summary: "胶片与数码均可。名额有限，请自备交通卡。",
     status: "已满员",
   },
-];
-
-export const MOCK_RESOURCES: MockResource[] = [
-  {
-    id: 1,
-    title: "离散数学 教材（含笔记）",
-    category: "教材",
-    price: 18,
-    condition: "八成新",
-    place: "南区 3 栋",
-    seller: "阿柯",
-    summary: "封面有些折痕，内页笔记可撕可留。",
-  },
-  {
-    id: 2,
-    title: "机械键盘 红轴",
-    category: "数码",
-    price: 160,
-    condition: "九成新",
-    place: "北区食堂门口",
-    seller: "林予",
-    summary: "用了一个学期，键帽完整，可当面试手感。",
-  },
-  {
-    id: 3,
-    title: "台灯 · 护眼灯",
-    category: "生活",
-    price: 35,
-    condition: "几乎全新",
-    place: "东区宿舍",
-    seller: "小满",
-    summary: "可调色温，毕业清宿舍，自提优先。",
-  },
-  {
-    id: 4,
-    title: "二手自行车",
-    category: "出行",
-    price: 220,
-    condition: "能骑",
-    place: "西门车棚",
-    seller: "周舟",
-    summary: "闸把刚换过。锁和车筐一起带走。",
-  },
-  {
-    id: 5,
-    title: "线性代数习题册",
-    category: "教材",
-    price: 8,
-    condition: "有勾画",
-    place: "图书馆门口",
-    seller: "陈陈",
-    summary: "适合对照复习，不议价，出完这一本。",
-  },
-  {
-    id: 6,
-    title: "蓝牙耳机仓+一只右耳",
-    category: "数码",
-    price: 40,
-    condition: "配件不齐",
-    place: "教学楼 B 座",
-    seller: "匿名",
-    summary: "左耳遗失，充电盒正常。当配件出。",
-  },
-];
-
-export const MOCK_FEED = [
-  { id: 1, title: "今晚人文学院那栋灯好亮", tag: "校园墙", href: "/mainpage/campuswall" },
-  { id: 2, title: "求问实验楼打印机还开到几点", tag: "求助", href: "/mainpage/campuswall" },
-  { id: 3, title: "南区超市泡面又涨了吗", tag: "吐槽", href: "/mainpage/campuswall" },
 ];

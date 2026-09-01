@@ -275,17 +275,3 @@ export const fetchMoreSecondHandSchema = z
   })
   .transform(normalizePriceFilter);
 
-export type RegisterInput = z.infer<typeof registerSchema>;
-export type LoginInput = z.infer<typeof loginSchema>;
-export type ChangeUsernameInput = z.infer<typeof changeUsernameSchema>;
-export type ChangeNicknameInput = z.infer<typeof changeNicknameSchema>;
-export type CreatePostInput = z.infer<typeof createPostSchema>;
-export type SharePostInput = z.infer<typeof sharePostSchema>;
-export type ShareSecondHandPostInput = z.infer<typeof shareSecondHandPostSchema>;
-export type ViewPostInput = z.infer<typeof viewPostSchema>;
-export type DeletePostInput = z.infer<typeof deletePostSchema>;
-export type CreateCommentInput = z.infer<typeof createCommentSchema>;
-export type CampusWallSearchParams = z.infer<typeof campusWallSearchParamsSchema>;
-export type FetchMorePostsInput = z.infer<typeof fetchMorePostsSchema>;
-export type ResourcesSearchParams = z.infer<typeof resourcesSearchParamsSchema>;
-export type FetchMoreSecondHandInput = z.infer<typeof fetchMoreSecondHandSchema>;

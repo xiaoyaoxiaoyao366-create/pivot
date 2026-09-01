@@ -2,18 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { formatPostTime, toDate } from '@/app/lib/utils';
+import { formatPostTime, formatPriceCent, toDate } from '@/app/lib/utils';
 import { CopyToast, useCopyToast } from '@/app/ui/components/copy-toast';
 import { useAuth } from '@/app/ui/providers/auth-provider';
 import { useSecondHandModal } from '@/app/hooks/use-second-hand-modal';
 import SecondHandModal from '@/app/ui/components/second-hand-modal';
-
-function formatPriceLabel(priceCent: number | null | undefined): string {
-  if (priceCent == null) return '面议';
-  const yuan = priceCent / 100;
-  if (Number.isInteger(yuan)) return `¥${yuan}`;
-  return `¥${yuan.toFixed(2)}`;
-}
 
 export interface SecondHandCardProps {
   postId: number;
@@ -54,7 +47,7 @@ export default function SecondHandCard({
   const createdAt = toDate(createTime);
   const createdAtIso = Number.isNaN(createdAt.getTime()) ? undefined : createdAt.toISOString();
   const loginHref = `/login?callbackUrl=${encodeURIComponent(pathname)}`;
-  const priceLabel = formatPriceLabel(priceCent);
+  const priceLabel = formatPriceCent(priceCent);
 
   const handleCopyQQ = async (e: React.MouseEvent) => {
     e.stopPropagation();
