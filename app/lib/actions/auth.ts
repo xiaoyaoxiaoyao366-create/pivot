@@ -2,7 +2,7 @@
 
 import pool from '@/app/lib/db';
 import bcrypt from 'bcryptjs';
-import { ResultSetHeader } from 'mysql2';
+import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
@@ -11,7 +11,7 @@ import {
   clearSessionCookie,
   getCurrentUserJWTPid,
 } from '@/auth';
-import { fetchUserById, isUsernameTaken, updateUsername, updateNickname } from '@/app/lib/dal';
+import { fetchUserById, isUsernameTaken, updateUsername, updateNickname, isUserBanned } from '@/app/lib/dal';
 import type { ActionResult, UserDB } from '@/app/lib/types';
 import {
   changeNicknameSchema,
@@ -92,6 +92,12 @@ export async function login(
     if (password != users[0].password && !bcryptIsValid) {
       return '账号或密码错误！';
     }
+    // 接着查看当前账号是否被封号
+    if (Number(users[0].is_banned) === 1) {
+      return '账号已被封禁！';
+    }
+
+
 
     const token = await createToken({ userId: users[0].id });
     await setSessionCookie(token);

@@ -8,6 +8,7 @@ export interface UserDB {
   avatar: string | null;
   phone: string | null;
   user_group: string;
+  is_banned: number;
   create_time: Date;
 }
 export interface User {
@@ -21,6 +22,3 @@ export interface User {
   create_time: Date;
 }
 
-export interface isBannedDB {
-  is_banned: number;
-}

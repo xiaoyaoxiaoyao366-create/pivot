@@ -3,7 +3,7 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { fetchUserById, getIsBannedByUserId } from '@/app/lib/dal';
+import { fetchUserById, isUserBanned } from '@/app/lib/dal';
 const SECRET_KEY = new TextEncoder().encode(
   process.env.JWT_SECRET
 )
@@ -94,7 +94,7 @@ export async function requireAuth(redirectTo?: string): Promise<JWTPayload> {
   if (!user) {
     redirect(`/login${redirectTo ? `?callbackUrl=${encodeURIComponent(redirectTo)}` : ''}`)
   }
-  const isBanned = await getIsBannedByUserId(user.userId)
+  const isBanned = await isUserBanned(user.userId)
   if (isBanned !== false) {
     await clearSessionCookie()
     redirect(`/login${redirectTo ? `?callbackUrl=${encodeURIComponent(redirectTo)}` : ''}`)

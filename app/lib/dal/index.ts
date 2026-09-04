@@ -11,4 +11,4 @@ export {
   fetchTodaySecondHandPosts,
   fetchSecondHandPostById,
 } from './second-hand';
-export { fetchUserById, isUsernameTaken, updateUsername, updateNickname, getIsBannedByUserId } from './users';
+export { fetchUserById, isUsernameTaken, updateUsername, updateNickname, isUserBanned } from './users';
