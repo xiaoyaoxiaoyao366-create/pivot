@@ -3,8 +3,7 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { fetchUserById } from '@/app/lib/dal';
-
+import { fetchUserById, getIsBannedByUserId } from '@/app/lib/dal';
 const SECRET_KEY = new TextEncoder().encode(
   process.env.JWT_SECRET
 )
@@ -88,11 +87,16 @@ export async function getCurrentUserJWTPname(): Promise<string | null> {
   const userinfo = await fetchUserById(user.userId);
   return userinfo?.username ?? null;
 }
-// 需要登录，未登录就跳转到登录页或者传入的页面，已登录就返回用户信息
+// 需要登录，未登录或者被封号就跳转到登录页或者传入的页面，已登录就返回用户信息
 export async function requireAuth(redirectTo?: string): Promise<JWTPayload> {
   const user = await getCurrentUserJWTP();
-  // 如果当前没有用户，就踢回传入的那个页面，如果没有传入页面，就踢到登录页面
+  // 用户不存在，踢回传入的那个页面，如果没有传入页面，就踢到登录页面
   if (!user) {
+    redirect(`/login${redirectTo ? `?callbackUrl=${encodeURIComponent(redirectTo)}` : ''}`)
+  }
+  const isBanned = await getIsBannedByUserId(user.userId)
+  if (isBanned !== false) {
+    await clearSessionCookie()
     redirect(`/login${redirectTo ? `?callbackUrl=${encodeURIComponent(redirectTo)}` : ''}`)
   }
   return user

@@ -21,3 +21,6 @@ export interface User {
   create_time: Date;
 }
 
+export interface isBannedDB {
+  is_banned: number;
+}

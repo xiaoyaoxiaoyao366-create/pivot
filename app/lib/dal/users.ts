@@ -1,6 +1,6 @@
 import pool from '@/app/lib/db';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
-import type { User } from '@/app/lib/types/user';
+import type { User, isBannedDB } from '@/app/lib/types/user';
 
 // 按用户 id 查询用户公开信息（显式列出字段，绝不带出 password）
 export async function fetchUserById(userId: number): Promise<User | null> {
@@ -16,6 +16,19 @@ export async function fetchUserById(userId: number): Promise<User | null> {
     console.error('数据库错误：', error);
     return null;
   }
+}
+// 通过用户id来查询是否被封禁，如果在数据库中找不到用户id就返回null，否则返回true：被封禁和false:没有被封禁
+export async function getIsBannedByUserId(userId: number): Promise<boolean | null> {
+  // 尝试查询当前用户在数据库中的is_banned，作为写操作的第二道闸
+  if (!userId) return null;
+  // 用于直接声明数据库查询结果的格式
+  const [rows] = await pool.query<RowDataPacket[]>(
+    'SELECT is_banned FROM users WHERE id = ? LIMIT 1',
+    [userId],
+  );
+  const row = rows[0] as { is_banned: number } | undefined;
+  if (!row) return null;
+  return Number(row.is_banned) === 1;
 }
 
 /** 用户名是否已被占用（excludeUserId 用于改名时排除自己） */
