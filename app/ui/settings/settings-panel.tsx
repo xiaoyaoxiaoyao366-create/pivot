@@ -1,9 +1,21 @@
+/* Hallmark · pre-emit critique: P4 H5 E4 S5 R5 V5
+ * genre: editorial · macrostructure: Split Studio · tone: utilitarian
+ * theme: existing-brand (Geist + brand-purple) · designed-as-app
+ * enrichment: none · nav: inherited SideNav · footer: none
+ */
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { changeNickname, changeUsername } from "@/app/lib/actions";
-import { PageHeader, PageShell, SurfaceCard } from "@/app/ui/components/page-frame";
+import { PageShell } from "@/app/ui/components/page-frame";
+
+const fieldClass =
+  "block w-full min-w-0 rounded-lg border border-[var(--color-navy-light)]/35 bg-[var(--color-paper)] px-3 py-3 text-sm text-[var(--color-charcoal)] outline-none transition-[border-color,box-shadow,background-color] duration-150 focus:border-[var(--color-brand-purple)] focus:bg-white focus:ring-2 focus:ring-[var(--color-brand-purple)]/25";
+
+const saveButtonClass =
+  "inline-flex h-10 min-w-0 items-center justify-center rounded-lg bg-[var(--color-brand-purple)] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[var(--color-brand-deep-purple)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)] focus-visible:ring-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:translate-y-0";
 
 export function Toggle({
   name,
@@ -20,7 +32,7 @@ export function Toggle({
 }) {
   return (
     <div className="flex items-start justify-between gap-4 py-3">
-      <span>
+      <span className="min-w-0">
         <span className="block text-sm font-medium text-[var(--color-charcoal)]">
           {label}
         </span>
@@ -35,14 +47,35 @@ export function Toggle({
         aria-checked={checked}
         aria-label={label}
         onClick={() => onChange(!checked)}
-        className={`relative mt-0.5 h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 ${checked ? "bg-[var(--color-brand-purple)]" : "bg-slate-200"
+        className={`relative mt-0.5 h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)] focus-visible:ring-offset-2 ${checked ? "bg-[var(--color-brand-purple)]" : "bg-[var(--color-navy-light)]/40"
           }`}
       >
         <span
-          className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-150 ${checked ? "translate-x-5" : "translate-x-0"
+          className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-[var(--color-cream)] shadow-sm transition-transform duration-150 motion-reduce:transition-none ${checked ? "translate-x-5" : "translate-x-0"
             }`}
         />
       </button>
+    </div>
+  );
+}
+
+function FieldStatus({
+  state,
+}: {
+  state: { success: boolean; message: string } | undefined;
+}) {
+  return (
+    <div className="min-h-5" aria-live="polite" aria-atomic="true">
+      {state && !state.success ? (
+        <span className="text-sm text-red-600" role="alert">
+          {state.message}
+        </span>
+      ) : null}
+      {state?.success ? (
+        <span className="text-sm text-[var(--color-brand-blue)]" role="status">
+          {state.message}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -55,6 +88,7 @@ export default function SettingsPanel({
   nickname: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [draftUsername, setDraftUsername] = useState(username);
   const [draftNickname, setDraftNickname] = useState(nickname);
   const [notifyReply, setNotifyReply] = useState(true);
@@ -84,125 +118,151 @@ export default function SettingsPanel({
     }
   }, [usernameState, nicknameState, router]);
 
+  if (!username) {
+    const loginHref = `/login?callbackUrl=${encodeURIComponent(pathname)}`;
+    return (
+      <PageShell>
+        <section className="grid gap-8 pt-4 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-end sm:gap-12">
+          <div className="min-w-0">
+            <h1 className="min-w-0 [overflow-wrap:anywhere] text-2xl font-semibold tracking-tight text-[var(--color-charcoal)] sm:text-3xl">
+              请先登录
+            </h1>
+            <p className="mt-3 max-w-[36rem] text-sm leading-relaxed text-[var(--color-muted)]">
+              源枢号和昵称绑在账号上。登录后才能改资料、看通知偏好。
+            </p>
+            <Link
+              href={loginHref}
+              className={`${saveButtonClass} mt-6 w-full sm:w-auto`}
+            >
+              去登录
+            </Link>
+          </div>
+        </section>
+      </PageShell>
+    );
+  }
+
   return (
     <PageShell>
-      <PageHeader
-        title="设置"
-        description="可更改源枢号与昵称；通知偏好暂为前端演示。"
-      />
+      <div className="grid items-start gap-10 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:gap-12">
+        <aside className="min-w-0 sm:sticky sm:top-4">
+          <p className="text-xs font-medium tracking-wide text-[var(--color-muted)]">
+            设置
+          </p>
+          <h1 className="mt-2 min-w-0 [overflow-wrap:anywhere] text-2xl font-semibold tracking-tight text-[var(--color-charcoal)]">
+            {username}
+          </h1>
+          <p className="mt-1 min-w-0 [overflow-wrap:anywhere] text-sm text-[var(--color-muted)]">
+            {nickname || "未设昵称"}
+          </p>
+          <p className="mt-6 max-w-[20rem] text-xs leading-relaxed text-[var(--color-muted)]">
+            可更改源枢号与昵称。通知偏好暂为前端演示。
+          </p>
+        </aside>
 
-      <SurfaceCard hover={false}>
-        <h2 className="text-sm font-semibold text-[var(--color-charcoal)]">资料</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <form action={usernameAction} className="space-y-3">
-            <div>
-              <label className="mb-2 block text-sm font-medium text-[#374151]" htmlFor="username">
-                源枢号
-              </label>
-              <input
-                id="username"
-                name="username"
-                value={draftUsername}
-                onChange={(e) => setDraftUsername(e.target.value)}
-                autoComplete="username"
-                maxLength={64}
-                pattern="[a-zA-Z0-9_]+"
-                title="仅支持字母、数字和下划线"
-                required
-                className="block w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-3 text-sm text-[#1F2937] outline-none transition-all focus:border-[#936dff] focus:bg-white focus:ring-2 focus:ring-[#936dff]/20"
+        <div className="min-w-0 space-y-10">
+          <section>
+            <h2 className="text-sm font-semibold text-[var(--color-charcoal)]">
+              资料
+            </h2>
+            <div className="mt-5 grid gap-8 sm:grid-cols-2">
+              <form action={usernameAction} className="space-y-3">
+                <div>
+                  <label
+                    className="mb-2 block text-sm font-medium text-[var(--color-charcoal)]"
+                    htmlFor="username"
+                  >
+                    源枢号
+                  </label>
+                  <input
+                    id="username"
+                    name="username"
+                    value={draftUsername}
+                    onChange={(e) => setDraftUsername(e.target.value)}
+                    autoComplete="username"
+                    maxLength={64}
+                    pattern="[a-zA-Z0-9_]+"
+                    title="仅支持字母、数字和下划线"
+                    required
+                    className={fieldClass}
+                  />
+                  <p className="mt-1.5 text-xs text-[var(--color-muted)]">
+                    仅支持字母、数字和下划线，最长 64 位
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  disabled={isUsernamePending}
+                  className={`${saveButtonClass} w-full sm:w-auto`}
+                >
+                  {isUsernamePending ? "保存中…" : "更改源枢号"}
+                </button>
+                <FieldStatus state={usernameState} />
+              </form>
+
+              <form action={nicknameAction} className="space-y-3">
+                <div>
+                  <label
+                    className="mb-2 block text-sm font-medium text-[var(--color-charcoal)]"
+                    htmlFor="nickname"
+                  >
+                    昵称
+                  </label>
+                  <input
+                    id="nickname"
+                    name="nickname"
+                    value={draftNickname}
+                    onChange={(e) => setDraftNickname(e.target.value)}
+                    maxLength={32}
+                    required
+                    className={fieldClass}
+                  />
+                  <p className="mt-1.5 text-xs text-[var(--color-muted)]">
+                    支持中文等字符，最长 32 位
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  disabled={isNicknamePending}
+                  className={`${saveButtonClass} w-full sm:w-auto`}
+                >
+                  {isNicknamePending ? "保存中…" : "更改昵称"}
+                </button>
+                <FieldStatus state={nicknameState} />
+              </form>
+            </div>
+          </section>
+
+          <section className="border-t border-[var(--color-navy-light)]/25 pt-8">
+            <h2 className="text-sm font-semibold text-[var(--color-charcoal)]">
+              通知（当前仅供演示）
+            </h2>
+            <div className="mt-1 divide-y divide-[var(--color-navy-light)]/20">
+              <Toggle
+                name="notifyReply"
+                checked={notifyReply}
+                onChange={setNotifyReply}
+                label="评论回复"
+                description="有人回复你的帖子时提醒"
               />
-              <p className="mt-1.5 text-xs text-[var(--color-muted)]">
-                仅支持字母、数字和下划线，最长 64 位
-              </p>
-            </div>
-            <button
-              type="submit"
-              disabled={isUsernamePending}
-              className="h-10 w-full rounded-xl bg-[var(--color-brand-purple)] px-4 text-sm font-medium text-white transition-all hover:bg-[var(--color-brand-deep-purple)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-            >
-              {isUsernamePending ? "保存中..." : "更改源枢号"}
-            </button>
-            <div className="min-h-[20px]" aria-live="polite" aria-atomic="true">
-              {usernameState && !usernameState.success ? (
-                <span className="text-sm text-red-500" role="alert">
-                  {usernameState.message}
-                </span>
-              ) : null}
-              {usernameState?.success ? (
-                <span className="text-sm text-emerald-600" role="status">
-                  {usernameState.message}
-                </span>
-              ) : null}
-            </div>
-          </form>
-
-          <form action={nicknameAction} className="space-y-3">
-            <div>
-              <label className="mb-2 block text-sm font-medium text-[#374151]" htmlFor="nickname">
-                昵称
-              </label>
-              <input
-                id="nickname"
-                name="nickname"
-                value={draftNickname}
-                onChange={(e) => setDraftNickname(e.target.value)}
-                maxLength={32}
-                required
-                className="block w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-3 text-sm text-[#1F2937] outline-none transition-all focus:border-[#936dff] focus:bg-white focus:ring-2 focus:ring-[#936dff]/20"
+              <Toggle
+                name="notifyActivity"
+                checked={notifyActivity}
+                onChange={setNotifyActivity}
+                label="活动提醒"
+                description="已报名活动开始前通知"
               />
-              <p className="mt-1.5 text-xs text-[var(--color-muted)]">
-                支持中文等字符，最长 32 位
-              </p>
+              <Toggle
+                name="compactList"
+                checked={compactList}
+                onChange={setCompactList}
+                label="紧凑列表"
+                description="仅演示开关，暂不改变其他页面"
+              />
             </div>
-            <button
-              type="submit"
-              disabled={isNicknamePending}
-              className="h-10 w-full rounded-xl bg-[var(--color-brand-purple)] px-4 text-sm font-medium text-white transition-all hover:bg-[var(--color-brand-deep-purple)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)]/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-            >
-              {isNicknamePending ? "保存中..." : "更改昵称"}
-            </button>
-            <div className="min-h-[20px]" aria-live="polite" aria-atomic="true">
-              {nicknameState && !nicknameState.success ? (
-                <span className="text-sm text-red-500" role="alert">
-                  {nicknameState.message}
-                </span>
-              ) : null}
-              {nicknameState?.success ? (
-                <span className="text-sm text-emerald-600" role="status">
-                  {nicknameState.message}
-                </span>
-              ) : null}
-            </div>
-          </form>
+          </section>
         </div>
-      </SurfaceCard>
-
-      <SurfaceCard hover={false}>
-        <h2 className="text-sm font-semibold text-[var(--color-charcoal)]">通知（当前仅供演示）</h2>
-        <div className="mt-1 divide-y divide-slate-100">
-          <Toggle
-            name="notifyReply"
-            checked={notifyReply}
-            onChange={setNotifyReply}
-            label="评论回复"
-            description="有人回复你的帖子时提醒"
-          />
-          <Toggle
-            name="notifyActivity"
-            checked={notifyActivity}
-            onChange={setNotifyActivity}
-            label="活动提醒"
-            description="已报名活动开始前通知"
-          />
-          <Toggle
-            name="compactList"
-            checked={compactList}
-            onChange={setCompactList}
-            label="紧凑列表"
-            description="仅演示开关，暂不改变其他页面"
-          />
-        </div>
-      </SurfaceCard>
+      </div>
     </PageShell>
   );
 }
