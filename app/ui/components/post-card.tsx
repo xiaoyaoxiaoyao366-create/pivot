@@ -18,6 +18,7 @@ export interface PostCardProps {
   authorUsername: string;
   authorNickname: string;
   authorQQNumber: string | number;
+  authorAvatar: string | null;
   hasAuthorQQ: boolean;
   content: string | null;
   postType: string | null;
@@ -42,6 +43,7 @@ export default function PostCard({
   title,
   authorNickname,
   authorQQNumber,
+  authorAvatar,
   hasAuthorQQ,
   content,
   postType,
@@ -94,6 +96,7 @@ export default function PostCard({
   const postBodyProps = {
     title,
     authorNickname,
+    authorAvatar,
     authorQQNumber,
     hasAuthorQQ,
     content,

@@ -13,6 +13,7 @@ export interface PostCardDB {
   authorQQNumber: string | number;
   authorUsername: string;
   authorNickname: string | null;
+  authorAvatar: string | null;
   content: string | null;
   postType: string | null;
   viewCount: number;

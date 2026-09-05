@@ -12,6 +12,7 @@ interface PostBodyProps {
   title: string;
   authorNickname: string;
   authorQQNumber: string | number;
+  authorAvatar: string | null;
   hasAuthorQQ: boolean;
   content: string | null;
   postType: string | null;
@@ -31,6 +32,7 @@ export default function PostBody({
   title,
   authorNickname,
   authorQQNumber,
+  authorAvatar,
   hasAuthorQQ,
   content,
   postType,
@@ -114,7 +116,12 @@ export default function PostBody({
           className={`flex shrink-0 items-center justify-center rounded-full bg-[var(--color-lavender-light)] font-semibold text-[var(--color-brand-deep-purple)] ring-1 ring-[var(--color-brand-purple)]/15 ${isModal ? 'h-11 w-11 text-base' : 'h-10 w-10 text-sm'
             }`}
         >
-          {initial}
+          {!anonymous && authorAvatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={authorAvatar} alt="" className="h-full w-full rounded-full object-cover" />
+          ) : (
+            initial
+          )}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-x-2 gap-y-1">

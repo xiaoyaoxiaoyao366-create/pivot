@@ -18,6 +18,7 @@ const POST_SELECT = `
     u.user_qq_number as authorQQNumber,
     u.username as authorUsername,
     u.nickname as authorNickname,
+    u.avatar as authorAvatar,
     p.content,
     p.post_type as postType,
     p.view_count as viewCount,
