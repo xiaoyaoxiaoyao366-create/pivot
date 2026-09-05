@@ -5,11 +5,12 @@
  */
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { changeNickname, changeUsername } from "@/app/lib/actions";
 import { PageShell } from "@/app/ui/components/page-frame";
+import Image from "next/image";
 
 const fieldClass =
   "block w-full min-w-0 rounded-lg border border-[var(--color-navy-light)]/35 bg-[var(--color-paper)] px-3 py-3 text-sm text-[var(--color-charcoal)] outline-none transition-[border-color,box-shadow,background-color] duration-150 focus:border-[var(--color-brand-purple)] focus:bg-white focus:ring-2 focus:ring-[var(--color-brand-purple)]/25";
@@ -94,6 +95,7 @@ export default function SettingsPanel({
   const [notifyReply, setNotifyReply] = useState(true);
   const [notifyActivity, setNotifyActivity] = useState(false);
   const [compactList, setCompactList] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   const [usernameState, usernameAction, isUsernamePending] = useActionState(
     changeUsername,
@@ -103,6 +105,17 @@ export default function SettingsPanel({
     changeNickname,
     undefined,
   );
+  function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
+    // 从当前事件中获取文件
+    const file = event.target.files?.[0];
+    if (!file) return;
+    // FileReader 是浏览器原生提供的Web API，用于读取文件内容
+    const reader = new FileReader();
+    // 注册一个事件，上传后就设置avatarUrl为reader.result
+    reader.onload = () => setAvatarUrl(reader.result as string);
+    // 读取文件内容，并将其转换为base64编码的data URL
+    reader.readAsDataURL(file);
+  }
 
   useEffect(() => {
     setDraftUsername(username);
@@ -146,9 +159,39 @@ export default function SettingsPanel({
     <PageShell>
       <div className="grid items-start gap-10 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:gap-12">
         <aside className="min-w-0 sm:sticky sm:top-4">
-          <p className="text-xs font-medium tracking-wide text-[var(--color-muted)]">
+          <p className="text-lg font-medium tracking-wide text-black p-2">
             设置
           </p>
+          {avatarUrl ? (
+            // blob/data URL 不用 next/image，避免还要配图片域名
+            // eslint-disable-next-line @next/next/no-img-element
+            // 如果有头像，就从url中获取头像
+            <img
+              src={avatarUrl}
+              alt="用户头像"
+              className="mx-auto h-24 w-24 rounded-full object-cover sm:h-40 sm:w-40"
+            />
+          ) : (
+            // 没有头像，就显示默认头像(logo)
+            <Image
+              src="/logo.png"
+              loading="eager"
+              width={160}
+              height={160}
+              className="mx-auto h-24 w-24 rounded-full object-cover sm:h-40 sm:w-40"
+              alt="用户头像"
+            />
+          )}
+          <label htmlFor="avatar" className={`${saveButtonClass} mt-6 w-full sm:w-auto`}>
+            上传头像
+          </label>
+          <input
+            id="avatar"
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleAvatarChange}
+          />
           <h1 className="mt-2 min-w-0 [overflow-wrap:anywhere] text-2xl font-semibold tracking-tight text-[var(--color-charcoal)]">
             {username}
           </h1>
@@ -263,6 +306,6 @@ export default function SettingsPanel({
           </section>
         </div>
       </div>
-    </PageShell>
+    </PageShell >
   );
 }
