@@ -1,6 +1,7 @@
 import pool from '@/app/lib/db';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
-import type { User } from '@/app/lib/types/user';
+import type { User, UserManageRow } from '@/app/lib/types/user';
+
 
 // 按用户 id 查询用户公开信息（显式列出字段，绝不带出 password）
 export async function fetchUserById(userId: number): Promise<User | null> {
@@ -17,7 +18,7 @@ export async function fetchUserById(userId: number): Promise<User | null> {
     return null;
   }
 }
-// 通过用户id来查询是否被封禁，如果在数据库中找不到用户id就返回null，否则返回true：被封禁和false:没有被封禁
+// 通过用户id来查询是否被封禁，数据库中找不到用户id返回null，否则返回true:被封禁和false:没有被封禁
 export async function isUserBanned(userId: number): Promise<boolean | null> {
   // 尝试查询当前用户在数据库中的is_banned，作为写操作的第二道闸
   if (!userId) return null;
@@ -84,3 +85,35 @@ export async function updateNickname(
   }
 }
 
+/** 查询用户，成功返回用户数组 */
+export async function fetchUsers(query: string): Promise<UserManageRow[]> {
+  try {
+    const [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT id, username, sno, nickname, avatar, phone, user_group, is_banned, create_time
+      FROM users
+      WHERE username LIKE ? OR sno LIKE ? OR nickname LIKE ? OR phone LIKE ? OR user_group LIKE ? OR create_time LIKE ?`,
+      [`%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`],
+    );
+    return rows as UserManageRow[];
+  } catch (error) {
+    console.error('数据库错误：', error);
+    throw error;
+  }
+}
+
+/** 更新封号状态 */
+export async function updateUserBanned(
+  userId: number,
+  banned: boolean,
+): Promise<boolean> {
+  try {
+    const [result] = await pool.query<ResultSetHeader>(
+      'UPDATE users SET is_banned = ? WHERE id = ?',
+      [banned ? 1 : 0, userId],
+    );
+    return result.affectedRows === 1;
+  } catch (error) {
+    console.error('数据库错误：', error);
+    throw error;
+  }
+}

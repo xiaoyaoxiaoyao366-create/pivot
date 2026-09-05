@@ -156,7 +156,7 @@ export default function SettingsPanel({
             {nickname || "未设昵称"}
           </p>
           <p className="mt-6 max-w-[20rem] text-xs leading-relaxed text-[var(--color-muted)]">
-            可更改源枢号与昵称。通知偏好暂为前端演示。
+            可更改源枢号与昵称。
           </p>
         </aside>
 

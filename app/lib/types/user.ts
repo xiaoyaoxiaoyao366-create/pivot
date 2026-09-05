@@ -22,3 +22,17 @@ export interface User {
   create_time: Date;
 }
 
+/** 用户管理列表行（不含 password） */
+export type UserManageRow = Pick<
+  UserDB,
+  | 'avatar'
+  | 'id'
+  | 'username'
+  | 'sno'
+  | 'nickname'
+  | 'phone'
+  | 'user_group'
+  | 'is_banned'
+  | 'create_time'
+>;
+

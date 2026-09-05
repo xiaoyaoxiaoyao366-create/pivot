@@ -8,6 +8,7 @@ export function firstIssueMessage(
   return error.issues[0]?.message ?? fallback;
 }
 
+// 取出 FormData 的值
 export function formValues(formData: FormData): Record<string, FormDataEntryValue> {
   return Object.fromEntries(formData.entries());
 }
@@ -144,6 +145,23 @@ export const campusWallSearchParamsSchema = z.object({
     }),
 });
 
+export const managementSearchParamsSchema = z.object({
+  query: searchQuerySchema.catch(''),
+});
+
+export const userIdSchema = z.coerce
+  .number({ error: '用户 ID 不合法' })
+  .int('用户 ID 不合法')
+  .positive('用户 ID 不合法');
+
+export const setUserBannedSchema = z.object({
+  userId: userIdSchema,
+  banned: z.preprocess(
+    (value) => value === true || value === 'true' || value === '1' || value === 'on',
+    z.boolean(),
+  ),
+});
+
 /** 无限滚动加载更多帖子 */
 export const fetchMorePostsSchema = z.object({
   cursor: z.object({
@@ -152,6 +170,8 @@ export const fetchMorePostsSchema = z.object({
   }),
   query: searchQuerySchema.catch(''),
 });
+
+
 
 export const SECOND_HAND_SELLING_TYPES = ['出售', '求购'] as const;
 export const SECOND_HAND_POST_TYPES = [

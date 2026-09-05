@@ -6,30 +6,42 @@ import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { useState, useRef } from 'react';
 
 export default function Search({ placeholder }: { placeholder: string }) {
+  // 从URL中获取query参数
   const searchParams = useSearchParams();
+  // 获取路径
   const pathname = usePathname();
+  // 获取替换函数
   const { replace } = useRouter();
+  // 获取输入框引用
   const inputRef = useRef<HTMLInputElement>(null);
+  // 获取焦点状态
   const [isFocused, setIsFocused] = useState(false);
 
+  // 获取查询参数
   const query = searchParams.get('query')?.toString() || '';
 
+  // 处理搜索
   const handleSearch = useDebouncedCallback((term: string) => {
+    // 设置查询参数
     const params = new URLSearchParams(searchParams);
+    // 如果输入的值不为空，则设置查询参数
     if (term) {
       params.set('query', term);
+      // 否则清空查询参数
     } else {
       params.delete('query');
     }
     replace(`${pathname}?${params.toString()}`);
   }, 300);
-
+  // 清空搜索框
   const clearSearch = () => {
     if (inputRef.current) {
       inputRef.current.value = '';
     }
+    // 清空URL中的查询参数
     const params = new URLSearchParams(searchParams);
     params.delete('query');
+    // 替换URL
     replace(`${pathname}?${params.toString()}`);
   };
 
