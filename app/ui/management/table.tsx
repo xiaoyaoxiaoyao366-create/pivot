@@ -33,11 +33,10 @@ function BanButton({
       <button
         type="submit"
         disabled={isPending}
-        className={`inline-flex h-8 shrink-0 items-center rounded-lg px-3 text-xs font-medium transition-[background-color,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
-          banned
-            ? 'bg-[var(--color-lavender-light)] text-[var(--color-brand-deep-purple)] hover:bg-[var(--color-brand-purple)]/15'
-            : 'bg-red-50 text-red-700 hover:bg-red-100'
-        }`}
+        className={`cursor-pointer inline-flex h-8 shrink-0 items-center rounded-lg px-3 text-xs font-medium transition-[background-color,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-purple)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${banned
+          ? 'bg-[var(--color-lavender-light)] text-[var(--color-brand-deep-purple)] hover:bg-[var(--color-brand-purple)]/15'
+          : 'bg-red-50 text-red-700 hover:bg-red-100'
+          }`}
       >
         {isPending ? '处理中…' : banned ? '解封' : '封号'}
       </button>
@@ -61,10 +60,10 @@ export default function Table({ users }: { users: UserManageRow[] }) {
       <table className="min-w-full border-collapse">
         <thead className="border-b border-slate-100 bg-[var(--color-paper)]">
           <tr>
+            <th className={thClass}>头像</th>
+            <th className={thClass}>昵称</th>
             <th className={thClass}>源枢号</th>
             <th className={thClass}>学号</th>
-            <th className={thClass}>昵称</th>
-            <th className={thClass}>头像</th>
             <th className={thClass}>手机</th>
             <th className={thClass}>用户组</th>
             <th className={thClass}>状态</th>
@@ -90,10 +89,10 @@ export default function Table({ users }: { users: UserManageRow[] }) {
                   key={user.id}
                   className="border-b border-slate-100 last:border-0"
                 >
+                  <td className={tdClass}>{user.avatar ? '有' : '—'}</td>
+                  <td className={tdClass}>{user.nickname || '—'}</td>
                   <td className={`${tdClass} font-medium`}>{user.username}</td>
                   <td className={tdClass}>{user.sno ?? '—'}</td>
-                  <td className={tdClass}>{user.nickname || '—'}</td>
-                  <td className={tdClass}>{user.avatar ? '有' : '—'}</td>
                   <td className={tdClass}>{user.phone || '—'}</td>
                   <td className={tdClass}>{user.user_group}</td>
                   <td className={tdClass}>
