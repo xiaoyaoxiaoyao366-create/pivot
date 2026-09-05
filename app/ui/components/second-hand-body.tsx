@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { formatPostTime, formatPriceCent, toDate } from '@/app/lib/utils';
 import { CopyToast, useCopyToast } from '@/app/ui/components/copy-toast';
@@ -16,8 +17,10 @@ export interface SecondHandBodyProps {
   authorNickname: string;
   authorQQNumber: string | number;
   hasAuthorQQ: boolean;
-  /** card：列表截断；modal：弹窗完整正文，标题为关闭按钮留出右侧空隙 */
+  /** card：列表截断；modal：弹窗完整正文 */
   variant?: 'card' | 'modal';
+  /** 弹窗第一行右侧操作（分享 / 关闭） */
+  headerActions?: ReactNode;
 }
 
 export default function SecondHandBody({
@@ -31,6 +34,7 @@ export default function SecondHandBody({
   authorQQNumber,
   hasAuthorQQ,
   variant = 'card',
+  headerActions,
 }: SecondHandBodyProps) {
   const { isLoggedIn } = useAuth();
   const { toastMessage, flashToast, mounted } = useCopyToast();
@@ -85,14 +89,13 @@ export default function SecondHandBody({
     <>
       <CopyToast message={toastMessage} mounted={mounted} />
 
-      <header className={`flex items-start gap-2 ${isModal ? 'pr-8' : ''}`}>
+      <header className="flex items-start gap-2">
         {sellingType ? (
           <span
-            className={`rounded-full px-2 py-0.5 text-[14px] font-medium ${
-              sellingType === '求购'
+            className={`rounded-full px-2 py-0.5 text-[14px] font-medium ${sellingType === '求购'
                 ? 'bg-sky-50 text-[var(--color-brand-blue)]'
                 : 'bg-emerald-50 text-emerald-700'
-            }`}
+              }`}
           >
             {sellingType}
           </span>
@@ -100,29 +103,19 @@ export default function SecondHandBody({
         <h3 className="min-w-0 flex-1 break-words text-[15px] py-0.5 font-semibold leading-snug tracking-tight text-[var(--color-navy-deep)]">
           {postItemName}
         </h3>
-        {isModal ? (
-          postType ? (
-            <span className="shrink-0 rounded-full bg-[var(--color-lavender-light)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-brand-deep-purple)]">
-              {postType}
-            </span>
-          ) : null
-        ) : (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-            {postType ? (
-              <span className="rounded-full bg-[var(--color-lavender-light)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-brand-deep-purple)]">
-                {postType}
-              </span>
-            ) : null}
-          </div>
-        )}
+        {postType ? (
+          <span className="shrink-0 rounded-full bg-[var(--color-lavender-light)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-brand-deep-purple)]">
+            {postType}
+          </span>
+        ) : null}
+        {headerActions}
       </header>
 
       <div className="mt-3">
         {body ? (
           <p
-            className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-black ${
-              isModal ? '' : 'line-clamp-6 md:line-clamp-none'
-            }`}
+            className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-black ${isModal ? '' : 'line-clamp-6 md:line-clamp-none'
+              }`}
           >
             {body}
           </p>
@@ -151,11 +144,10 @@ export default function SecondHandBody({
 
         <div className="flex shrink-0 flex-col items-end gap-0.5">
           <span
-            className={`text-base font-semibold tabular-nums leading-tight ${
-              priceCent == null
+            className={`text-base font-semibold tabular-nums leading-tight ${priceCent == null
                 ? 'text-[var(--color-muted)]'
                 : 'text-[var(--color-brand-purple)]'
-            }`}
+              }`}
           >
             {priceLabel}
           </span>
