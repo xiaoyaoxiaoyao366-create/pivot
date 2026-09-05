@@ -93,8 +93,8 @@ export default function SecondHandBody({
         {sellingType ? (
           <span
             className={`rounded-full px-2 py-0.5 text-[14px] font-medium ${sellingType === '求购'
-                ? 'bg-sky-50 text-[var(--color-brand-blue)]'
-                : 'bg-emerald-50 text-emerald-700'
+              ? 'bg-sky-50 text-[var(--color-brand-blue)]'
+              : 'bg-emerald-50 text-emerald-700'
               }`}
           >
             {sellingType}
@@ -103,12 +103,16 @@ export default function SecondHandBody({
         <h3 className="min-w-0 flex-1 break-words text-[15px] py-0.5 font-semibold leading-snug tracking-tight text-[var(--color-navy-deep)]">
           {postItemName}
         </h3>
-        {postType ? (
-          <span className="shrink-0 rounded-full bg-[var(--color-lavender-light)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-brand-deep-purple)]">
-            {postType}
-          </span>
+        {postType || headerActions ? (
+          <div className="flex shrink-0 items-center gap-2">
+            {postType ? (
+              <span className="rounded-full bg-[var(--color-lavender-light)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-brand-deep-purple)]">
+                {postType}
+              </span>
+            ) : null}
+            {headerActions}
+          </div>
         ) : null}
-        {headerActions}
       </header>
 
       <div className="mt-3">
@@ -145,8 +149,8 @@ export default function SecondHandBody({
         <div className="flex shrink-0 flex-col items-end gap-0.5">
           <span
             className={`text-base font-semibold tabular-nums leading-tight ${priceCent == null
-                ? 'text-[var(--color-muted)]'
-                : 'text-[var(--color-brand-purple)]'
+              ? 'text-[var(--color-muted)]'
+              : 'text-[var(--color-brand-purple)]'
               }`}
           >
             {priceLabel}
