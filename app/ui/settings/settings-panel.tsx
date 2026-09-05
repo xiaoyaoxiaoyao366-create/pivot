@@ -59,7 +59,7 @@ export function Toggle({
     </div>
   );
 }
-
+/** 显示状态信息 */
 function FieldStatus({
   state,
 }: {
@@ -67,11 +67,13 @@ function FieldStatus({
 }) {
   return (
     <div className="min-h-5" aria-live="polite" aria-atomic="true">
+      {/* 如果不成功，就显示错误消息 */}
       {state && !state.success ? (
         <span className="text-sm text-red-600" role="alert">
           {state.message}
         </span>
       ) : null}
+      {/* 如果成功，就显示成功消息 */}
       {state?.success ? (
         <span className="text-sm text-[var(--color-brand-blue)]" role="status">
           {state.message}
@@ -209,6 +211,7 @@ export default function SettingsPanel({
                 event.currentTarget.form?.requestSubmit();
               }}
             />
+            {/* 显示头像状态信息 */}
             <FieldStatus state={avatarState} />
           </form>
           <h1 className="mt-2 min-w-0 [overflow-wrap:anywhere] text-2xl font-semibold tracking-tight text-[var(--color-charcoal)]">
