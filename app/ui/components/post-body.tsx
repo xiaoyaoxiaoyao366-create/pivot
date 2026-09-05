@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { formatPostTime, toDate } from '@/app/lib/utils';
 import { CopyToast, useCopyToast } from '@/app/ui/components/copy-toast';
@@ -21,6 +22,8 @@ interface PostBodyProps {
   onExpand?: () => void;
   /** modal：展开弹窗正面，更大字号与间距 */
   variant?: 'card' | 'modal';
+  /** 弹窗头部右侧操作（关闭） */
+  headerActions?: ReactNode;
 }
 
 // 帖子正文（作者头部信息 + 标题 + 内容），列表卡片与翻牌弹窗正面共用
@@ -36,6 +39,7 @@ export default function PostBody({
   expandable = false,
   onExpand,
   variant = 'card',
+  headerActions,
 }: PostBodyProps) {
   const { isLoggedIn } = useAuth();
   const { toastMessage, flashToast, mounted } = useCopyToast();
@@ -113,18 +117,23 @@ export default function PostBody({
           {initial}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={`truncate font-medium text-[var(--color-charcoal)] ${isModal ? 'text-base' : 'text-sm'}`}>
+          <div className="flex items-center gap-x-2 gap-y-1">
+            <span className={`min-w-0 truncate font-medium text-[var(--color-charcoal)] ${isModal ? 'text-base' : 'text-sm'}`}>
               {displayName}
             </span>
             {authorContact}
-            {postType ? (
-              <span
-                className={`shrink-0 rounded-full bg-[var(--color-lavender-light)] font-medium text-[var(--color-brand-deep-purple)] ${isModal ? 'ml-auto px-2.5 py-0.5 text-xs' : 'ml-auto px-2 py-0.5 text-[11px]'
-                  }`}
-              >
-                {postType}
-              </span>
+            {postType || headerActions ? (
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                {postType ? (
+                  <span
+                    className={`rounded-full bg-[var(--color-lavender-light)] font-medium text-[var(--color-brand-deep-purple)] ${isModal ? 'px-2.5 py-0.5 text-xs' : 'px-2 py-0.5 text-[11px]'
+                      }`}
+                  >
+                    {postType}
+                  </span>
+                ) : null}
+                {headerActions}
+              </div>
             ) : null}
           </div>
           <time className="mt-1 block text-xs text-slate-400" dateTime={createdAtIso}>

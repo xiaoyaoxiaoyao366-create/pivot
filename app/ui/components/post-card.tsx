@@ -8,7 +8,7 @@ import BookmarkButton from '@/app/ui/components/bookmark-button';
 import { usePostModal } from '@/app/hooks/use-post-modal';
 import { incrementViewCount, deletePost } from '@/app/lib/actions';
 import { displayCount } from '@/app/lib/utils';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { TrashIcon } from '@heroicons/react/24/outline';
 
@@ -103,7 +103,9 @@ export default function PostCard({
   };
 
   // 弹窗正面展示完整正文（不截断），使用 modal 变体样式
-  const renderPostBody = () => <PostBody {...postBodyProps} variant="modal" />;
+  const renderPostBody = (headerActions?: ReactNode) => (
+    <PostBody {...postBodyProps} variant="modal" headerActions={headerActions} />
+  );
 
   if (isRemoved) return null;
 

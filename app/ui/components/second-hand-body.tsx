@@ -92,7 +92,7 @@ export default function SecondHandBody({
       <header className="flex items-start gap-2">
         {sellingType ? (
           <span
-            className={`rounded-full px-2 py-0.5 text-[14px] font-medium ${sellingType === '求购'
+            className={`rounded-full px-2 py-0.5 font-medium ${isModal ? 'text-md' : 'text-[14px]'} ${sellingType === '求购'
               ? 'bg-sky-50 text-[var(--color-brand-blue)]'
               : 'bg-emerald-50 text-emerald-700'
               }`}
@@ -100,13 +100,19 @@ export default function SecondHandBody({
             {sellingType}
           </span>
         ) : null}
-        <h3 className="min-w-0 flex-1 break-words text-[15px] py-0.5 font-semibold leading-snug tracking-tight text-[var(--color-navy-deep)]">
+        <h3
+          className={`min-w-0 flex-1 break-words py-0.5 tracking-tight text-[var(--color-navy-deep)] ${isModal ? 'text-lg font-bold leading-snug' : 'text-[15px] font-semibold leading-snug'
+            }`}
+        >
           {postItemName}
         </h3>
         {postType || headerActions ? (
           <div className="flex shrink-0 items-center gap-2">
             {postType ? (
-              <span className="rounded-full bg-[var(--color-lavender-light)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-brand-deep-purple)]">
+              <span
+                className={`rounded-full bg-[var(--color-lavender-light)] font-medium text-[var(--color-brand-deep-purple)] ${isModal ? 'px-2.5 py-0.5 text-xs' : 'px-2 py-0.5 text-[11px]'
+                  }`}
+              >
                 {postType}
               </span>
             ) : null}
@@ -115,12 +121,17 @@ export default function SecondHandBody({
         ) : null}
       </header>
 
-      <div className="mt-3">
-        {body ? (
-          <p
-            className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-black ${isModal ? '' : 'line-clamp-6 md:line-clamp-none'
-              }`}
-          >
+      <div className={isModal ? 'mt-5' : 'mt-3'}>
+        {isModal ? (
+          <div className="rounded-xl bg-gradient-to-b from-slate-50/90 to-white p-4 ring-1 ring-slate-100/80">
+            {body ? (
+              <p className="whitespace-pre-wrap break-words text-[15px] leading-7 text-black">{body}</p>
+            ) : (
+              <p className="text-[15px] italic text-slate-400">暂无正文</p>
+            )}
+          </div>
+        ) : body ? (
+          <p className="line-clamp-6 whitespace-pre-wrap break-words text-sm leading-relaxed text-black md:line-clamp-none">
             {body}
           </p>
         ) : (
@@ -128,16 +139,17 @@ export default function SecondHandBody({
         )}
       </div>
 
-      <div className="mt-4 flex items-end justify-between gap-3 border-t border-slate-100 pt-3">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className={`flex items-end justify-between gap-3 border-t border-slate-100 ${isModal ? 'mt-5 pt-4' : 'mt-4 pt-3'}`}>
+        <div className={`flex min-w-0 items-center ${isModal ? 'gap-3.5' : 'gap-3'}`}>
           <div
             aria-hidden
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-lavender-light)] text-sm font-semibold text-[var(--color-brand-deep-purple)] ring-1 ring-[var(--color-brand-purple)]/15"
+            className={`flex shrink-0 items-center justify-center rounded-full bg-[var(--color-lavender-light)] font-semibold text-[var(--color-brand-deep-purple)] ring-1 ring-[var(--color-brand-purple)]/15 ${isModal ? 'h-11 w-11 text-base' : 'h-10 w-10 text-sm'
+              }`}
           >
             {initial}
           </div>
           <div className="min-w-0">
-            <span className="block truncate text-sm font-medium text-[var(--color-charcoal)]">
+            <span className={`block truncate font-medium text-[var(--color-charcoal)] ${isModal ? 'text-base' : 'text-sm'}`}>
               {displayName}
             </span>
             <time className="mt-0.5 block text-xs text-slate-400" dateTime={createdAtIso}>
