@@ -85,6 +85,23 @@ export async function updateNickname(
   }
 }
 
+/** 更新头像路径，成功返回 true */
+export async function updateAvatar(
+  userId: number,
+  avatar: string,
+): Promise<boolean> {
+  try {
+    const [result] = await pool.query<ResultSetHeader>(
+      'UPDATE users SET avatar = ? WHERE id = ?',
+      [avatar, userId],
+    );
+    return result.affectedRows === 1;
+  } catch (error) {
+    console.error('数据库错误：', error);
+    throw error;
+  }
+}
+
 /** 查询用户，成功返回用户数组 */
 export async function fetchUsers(query: string): Promise<UserManageRow[]> {
   try {

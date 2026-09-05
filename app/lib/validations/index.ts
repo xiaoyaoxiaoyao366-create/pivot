@@ -76,6 +76,31 @@ export const changeNicknameSchema = z.object({
   nickname: nicknameSchema,
 });
 
+// 头像最大大小为2MB
+export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+
+// 头像支持的格式
+export const AVATAR_MIME_TO_EXT = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+} as const;
+
+/** 头像文件：走 FormData.get('avatar')，不要塞进 formValues */
+export const avatarFileSchema = z
+  // 必须是文件
+  .instanceof(File, { error: '请选择图片' })
+  // 文件不能为空
+  .refine((file) => file.size > 0, '请选择图片')
+  // 文件不能超过2MB
+  .refine((file) => file.size <= AVATAR_MAX_BYTES, '图片不能超过 2MB')
+  // 文件格式必须支持
+  .refine(
+    (file) => file.type in AVATAR_MIME_TO_EXT,
+    '仅支持 JPG / PNG / WebP / GIF',
+  );
+
 export const postIdSchema = z.coerce
   .number({ error: '帖子 ID 不合法' })
   .int('帖子 ID 不合法')

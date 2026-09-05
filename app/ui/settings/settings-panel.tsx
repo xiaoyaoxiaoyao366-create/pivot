@@ -8,7 +8,7 @@
 import { useActionState, useEffect, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { changeNickname, changeUsername } from "@/app/lib/actions";
+import { changeAvatar, changeNickname, changeUsername } from "@/app/lib/actions";
 import { PageShell } from "@/app/ui/components/page-frame";
 import Image from "next/image";
 
@@ -84,9 +84,11 @@ function FieldStatus({
 export default function SettingsPanel({
   username,
   nickname,
+  avatar,
 }: {
   username: string;
   nickname: string;
+  avatar: string | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -95,7 +97,7 @@ export default function SettingsPanel({
   const [notifyReply, setNotifyReply] = useState(true);
   const [notifyActivity, setNotifyActivity] = useState(false);
   const [compactList, setCompactList] = useState(false);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(avatar);
 
   const [usernameState, usernameAction, isUsernamePending] = useActionState(
     changeUsername,
@@ -105,6 +107,11 @@ export default function SettingsPanel({
     changeNickname,
     undefined,
   );
+  const [avatarState, avatarAction, isAvatarPending] = useActionState(
+    changeAvatar,
+    undefined,
+  );
+
   function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
     // 从当前事件中获取文件
     const file = event.target.files?.[0];
@@ -113,7 +120,7 @@ export default function SettingsPanel({
     const reader = new FileReader();
     // 注册一个事件，上传后就设置avatarUrl为reader.result
     reader.onload = () => setAvatarUrl(reader.result as string);
-    // 读取文件内容，并将其转换为base64编码的data URL
+    // 设定读取文件的规则：将其转换为base64编码的data URL
     reader.readAsDataURL(file);
   }
 
@@ -126,10 +133,14 @@ export default function SettingsPanel({
   }, [nickname]);
 
   useEffect(() => {
-    if (usernameState?.success || nicknameState?.success) {
+    setAvatarUrl(avatar);
+  }, [avatar]);
+  // 每当用户名、昵称或头像状态发生变化时，刷新页面
+  useEffect(() => {
+    if (usernameState?.success || nicknameState?.success || avatarState?.success) {
       router.refresh();
     }
-  }, [usernameState, nicknameState, router]);
+  }, [usernameState, nicknameState, avatarState, router]);
 
   if (!username) {
     const loginHref = `/login?callbackUrl=${encodeURIComponent(pathname)}`;
@@ -163,7 +174,7 @@ export default function SettingsPanel({
             设置
           </p>
           {avatarUrl ? (
-            // blob/data URL 不用 next/image，避免还要配图片域名
+            // data URL 和本地 /avatars 都用 img，避免 next/image 还要配域名
             // eslint-disable-next-line @next/next/no-img-element
             // 如果有头像，就从url中获取头像
             <img
@@ -182,16 +193,24 @@ export default function SettingsPanel({
               alt="用户头像"
             />
           )}
-          <label htmlFor="avatar" className={`${saveButtonClass} mt-6 w-full sm:w-auto`}>
-            上传头像
-          </label>
-          <input
-            id="avatar"
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleAvatarChange}
-          />
+          <form action={avatarAction} className="mt-6 space-y-2">
+            <label htmlFor="avatar" className={`${saveButtonClass} w-full sm:w-auto ${isAvatarPending ? 'pointer-events-none opacity-60' : ''}`}>
+              {isAvatarPending ? '保存中…' : '上传头像'}
+            </label>
+            <input
+              id="avatar"
+              name="avatar"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="hidden"
+              disabled={isAvatarPending}
+              onChange={(event) => {
+                handleAvatarChange(event);
+                event.currentTarget.form?.requestSubmit();
+              }}
+            />
+            <FieldStatus state={avatarState} />
+          </form>
           <h1 className="mt-2 min-w-0 [overflow-wrap:anywhere] text-2xl font-semibold tracking-tight text-[var(--color-charcoal)]">
             {username}
           </h1>

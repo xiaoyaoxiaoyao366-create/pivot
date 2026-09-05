@@ -11,9 +11,13 @@ import {
   clearSessionCookie,
   getCurrentUserJWTPid,
 } from '@/auth';
-import { fetchUserById, isUsernameTaken, updateUsername, updateNickname, isUserBanned } from '@/app/lib/dal';
+import { mkdir, unlink, writeFile } from 'fs/promises';
+import path from 'path';
+import { fetchUserById, isUsernameTaken, updateUsername, updateNickname, isUserBanned, updateAvatar } from '@/app/lib/dal';
 import type { ActionResult, UserDB } from '@/app/lib/types';
 import {
+  AVATAR_MIME_TO_EXT,
+  avatarFileSchema,
   changeNicknameSchema,
   changeUsernameSchema,
   firstIssueMessage,
@@ -205,5 +209,62 @@ export async function changeNickname(
   } catch (error) {
     console.error('更改昵称错误', error);
     return { success: false, message: '更改失败，请稍后再试' };
+  }
+}
+
+// 定义一个常量，用于存储头像文件的目录
+const AVATAR_DIR = path.join(process.cwd(), 'public', 'avatars');
+
+/** 上传当前用户头像：文件落 public/avatars，路径写入 users.avatar */
+export async function changeAvatar(
+  _prevState: ActionResult | undefined,
+  formData: FormData,
+): Promise<ActionResult> {
+  const userId = await getCurrentUserJWTPid();
+  if (!userId) {
+    return { success: false, message: '请先登录后再上传头像' };
+  }
+
+  // 从表单数据中获取头像，并验证头像文件是否合法
+  const parsed = avatarFileSchema.safeParse(formData.get('avatar'));
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: firstIssueMessage(parsed.error, '图片不合法'),
+    };
+  }
+  // 文件对象
+  const file = parsed.data;
+  // 文件后缀名
+  const ext = AVATAR_MIME_TO_EXT[file.type as keyof typeof AVATAR_MIME_TO_EXT];
+  // 存入public目录下的文件夹
+  const publicPath = `/avatars/${userId}.${ext}`;
+
+  try {
+    // 创建文件夹
+    await mkdir(AVATAR_DIR, { recursive: true });
+    // 将以用户ID命名的头像放入public目录下的文件夹，buffer的意思是缓冲区，用于存储文件内容
+    await writeFile(path.join(AVATAR_DIR, `${userId}.${ext}`), Buffer.from(await file.arrayBuffer()));
+
+    await Promise.all(
+      // 删除其他格式的头像，MIME_TO_EXT的意思是MIME类型到扩展名的映射
+      // 依次取出所有扩展名，找到其他扩展名的头像，并删除
+      Object.values(AVATAR_MIME_TO_EXT)
+        .filter((other) => other !== ext)
+        .map((other) =>
+          unlink(path.join(AVATAR_DIR, `${userId}.${other}`)).catch(() => undefined),
+        ),
+    );
+
+    const updated = await updateAvatar(userId, publicPath);
+    if (!updated) {
+      return { success: false, message: '头像保存失败，请稍后再试' };
+    }
+    // 下次渲染会重新获取用户信息，从而获取最新的头像路径
+    revalidatePath('/mainpage', 'layout');
+    return { success: true, message: '头像已更新' };
+  } catch (error) {
+    console.error('上传头像错误', error);
+    return { success: false, message: '头像保存失败，请稍后再试' };
   }
 }

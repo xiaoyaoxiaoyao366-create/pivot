@@ -16,6 +16,7 @@ export {
   isUsernameTaken,
   updateUsername,
   updateNickname,
+  updateAvatar,
   isUserBanned,
   updateUserBanned,
 } from './users';

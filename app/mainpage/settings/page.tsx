@@ -14,6 +14,7 @@ export default async function Page() {
     <SettingsPanel
       username={user?.username ?? ""}
       nickname={user?.nickname ?? ""}
+      avatar={user?.avatar ?? null}
     />
   );
 }
