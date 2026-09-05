@@ -10,8 +10,9 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const userGroup = userinfo?.user_group ?? null;
   const username = userinfo?.username ?? null;
   const nickname = userinfo?.nickname ?? null;
+  const avatar = userinfo?.avatar ?? null;
   return (
-    <AuthProvider isLoggedIn={isLoggedIn} username={username} nickname={nickname} userGroup={userGroup}>
+    <AuthProvider isLoggedIn={isLoggedIn} username={username} nickname={nickname} userGroup={userGroup} avatar={avatar}>
       <div className="flex h-dvh flex-col md:flex-row">
         <SideNav />
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:p-5">

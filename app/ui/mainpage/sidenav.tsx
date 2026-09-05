@@ -45,7 +45,7 @@ function getPageTitle(pathname: string): string {
 }
 
 export default function SideNav() {
-  const { isLoggedIn, userGroup, username, nickname } = useAuth();
+  const { isLoggedIn, userGroup, username, nickname, avatar } = useAuth();
   const pathname = usePathname();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -156,7 +156,15 @@ export default function SideNav() {
               )}
 
               <div className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-lavender-light)] transition-colors duration-150 group-hover:bg-[var(--color-brand-purple)]/15">
-                <UserCircleIcon className="h-5 w-5 text-[var(--color-brand-deep-purple)]" />
+
+                {avatar ? (
+                  // 如果有头像，就从上下文中获取头像
+                  <img src={avatar} alt="用户头像" className="h-5 w-5 rounded-full object-cover" />
+                ) : (
+                  // 没有头像，就显示默认头像(logo)
+                  <UserCircleIcon className="h-5 w-5 text-[var(--color-brand-deep-purple)]" />
+                )}
+
               </div>
               <div className="relative z-10 min-w-0">
                 <div className="flex items-center gap-1.5">
