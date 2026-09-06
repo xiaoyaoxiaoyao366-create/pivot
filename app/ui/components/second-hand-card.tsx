@@ -14,6 +14,7 @@ export interface SecondHandCardProps {
   createTime: Date | string;
   authorNickname: string;
   authorQQNumber: string | number;
+  authorAvatar: string | null;
   hasAuthorQQ: boolean;
   shareCount: number;
   openSecondHandPostId?: number | null;
@@ -29,6 +30,7 @@ export default function SecondHandCard({
   createTime,
   authorNickname,
   authorQQNumber,
+  authorAvatar,
   hasAuthorQQ,
   shareCount = 0,
   openSecondHandPostId = null,
@@ -58,6 +60,7 @@ export default function SecondHandCard({
           createTime={createTime}
           authorNickname={authorNickname}
           authorQQNumber={authorQQNumber}
+          authorAvatar={authorAvatar}
           hasAuthorQQ={hasAuthorQQ}
         />
       </article>
@@ -73,6 +76,7 @@ export default function SecondHandCard({
           createTime={createTime}
           authorNickname={authorNickname}
           authorQQNumber={authorQQNumber}
+          authorAvatar={authorAvatar}
           hasAuthorQQ={hasAuthorQQ}
           shareCount={shareCount}
           visible={modal.visible}

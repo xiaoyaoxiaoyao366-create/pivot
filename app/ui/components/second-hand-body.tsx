@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { formatPostTime, formatPriceCent, toDate } from '@/app/lib/utils';
 import { CopyToast, useCopyToast } from '@/app/ui/components/copy-toast';
 import { useAuth } from '@/app/ui/providers/auth-provider';
-
+import Image from 'next/image';
 export interface SecondHandBodyProps {
   postItemName: string;
   priceCent: number | null;
@@ -16,6 +16,7 @@ export interface SecondHandBodyProps {
   createTime: Date | string;
   authorNickname: string;
   authorQQNumber: string | number;
+  authorAvatar: string | null;
   hasAuthorQQ: boolean;
   /** card：列表截断；modal：弹窗完整正文 */
   variant?: 'card' | 'modal';
@@ -32,6 +33,7 @@ export default function SecondHandBody({
   createTime,
   authorNickname,
   authorQQNumber,
+  authorAvatar,
   hasAuthorQQ,
   variant = 'card',
   headerActions,
@@ -146,7 +148,15 @@ export default function SecondHandBody({
             className={`flex shrink-0 items-center justify-center rounded-full bg-[var(--color-lavender-light)] font-semibold text-[var(--color-brand-deep-purple)] ring-1 ring-[var(--color-brand-purple)]/15 ${isModal ? 'h-11 w-11 text-base' : 'h-10 w-10 text-sm'
               }`}
           >
-            {initial}
+            {authorAvatar ? (
+              <Image
+                src={authorAvatar}
+                alt={displayName}
+                width={44}
+                height={44}
+                className="rounded-full"
+              />
+            ) : initial}
           </div>
           <div className="min-w-0">
             <span className={`block truncate font-medium text-[var(--color-charcoal)] ${isModal ? 'text-base' : 'text-sm'}`}>

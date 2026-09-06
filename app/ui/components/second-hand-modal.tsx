@@ -18,6 +18,7 @@ export interface SecondHandModalProps {
   createTime: Date | string;
   authorNickname: string;
   authorQQNumber: string | number;
+  authorAvatar: string | null;
   hasAuthorQQ: boolean;
   shareCount: number;
   visible: boolean;
@@ -34,6 +35,7 @@ export default function SecondHandModal({
   createTime,
   authorNickname,
   authorQQNumber,
+  authorAvatar,
   hasAuthorQQ,
   shareCount,
   visible,
@@ -71,6 +73,7 @@ export default function SecondHandModal({
             createTime={createTime}
             authorNickname={authorNickname}
             authorQQNumber={authorQQNumber}
+            authorAvatar={authorAvatar}
             hasAuthorQQ={hasAuthorQQ}
             variant="modal"
             headerActions={

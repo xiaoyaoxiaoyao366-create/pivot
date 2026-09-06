@@ -15,6 +15,7 @@ export interface SecondHandPostDB {
   createTime: Date;
   shareCount: number;
   authorQQNumber: string | number | null;
+  authorAvatar: string | null;
   authorUsername: string | null;
   authorNickname: string | null;
 }

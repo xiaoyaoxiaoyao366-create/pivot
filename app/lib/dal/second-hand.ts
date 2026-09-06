@@ -23,6 +23,7 @@ const SECOND_HAND_SELECT = `
     p.create_time as createTime,
     p.share_count as shareCount,
     u.user_qq_number as authorQQNumber,
+    u.avatar as authorAvatar,
     u.username as authorUsername,
     u.nickname as authorNickname
   FROM second_hand_posts p
