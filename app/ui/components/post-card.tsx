@@ -36,6 +36,8 @@ export interface PostCardProps {
   openPostId?: number | null;
   /** 当前登录用户是否为管理员（决定是否渲染删除按钮） */
   isAdmin?: boolean;
+  /** 同页重复帖只让一张卡挂弹窗 */
+  ownsModal?: boolean;
 }
 
 export default function PostCard({
@@ -57,10 +59,16 @@ export default function PostCard({
   createTime,
   openPostId,
   isAdmin = false,
+  ownsModal = true,
 }: PostCardProps) {
   const router = useRouter();
   // 弹窗状态机：挂载/可见性、正反面、评论加载、URL 同步全部收在 hook 内
-  const modal = usePostModal({ postId, initialCommentCount: commentCount, openPostId });
+  const modal = usePostModal({
+    postId,
+    initialCommentCount: commentCount,
+    openPostId,
+    ownsModal,
+  });
 
   // 浏览数本地副本：点眼睛图标时乐观 +1，弹窗内展示同一个值
   const [currentViewCount, setCurrentViewCount] = useState(viewCount);

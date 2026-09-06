@@ -70,12 +70,17 @@ function PostListSection({
   icon: Icon,
   posts,
   isAdmin,
+  openPostId,
+  ownsModal,
 }: {
   title: string;
   description: string;
   icon: ComponentType<{ className?: string }>;
   posts: ProfilePost[];
   isAdmin: boolean;
+  openPostId?: number | null;
+  // ownsModal代表区域是否独占帖子
+  ownsModal?: (postId: number) => boolean;
 }) {
   return (
     <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-5">
@@ -92,7 +97,13 @@ function PostListSection({
       ) : (
         <div className="space-y-4">
           {posts.map((post) => (
-            <PostCard key={post.postId} {...post} isAdmin={isAdmin} />
+            <PostCard
+              key={post.postId}
+              {...post}
+              isAdmin={isAdmin}
+              openPostId={openPostId}
+              ownsModal={ownsModal?.(post.postId) ?? true}
+            />
           ))}
         </div>
       )}
@@ -105,12 +116,15 @@ export default function ProfileView({
   praisedPosts,
   favoritedPosts,
   isAdmin,
+  openPostId = null,
 }: {
   user: User;
   praisedPosts: ProfilePost[];
   favoritedPosts: ProfilePost[];
   isAdmin: boolean;
+  openPostId?: number | null;
 }) {
+  const praisedIds = new Set(praisedPosts.map((post) => post.postId));
   return (
     <div className="mx-auto max-w-7xl space-y-4">
       <section className="flex flex-col items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:flex-row sm:items-center sm:gap-6 sm:p-8">
@@ -162,6 +176,7 @@ export default function ProfileView({
           icon={HeartIcon}
           posts={praisedPosts}
           isAdmin={isAdmin}
+          openPostId={openPostId}
         />
         <PostListSection
           title="我收藏的"
@@ -169,6 +184,8 @@ export default function ProfileView({
           icon={BookmarkIcon}
           posts={favoritedPosts}
           isAdmin={isAdmin}
+          openPostId={openPostId}
+          ownsModal={(id) => !praisedIds.has(id)}
         />
       </div>
     </div>
