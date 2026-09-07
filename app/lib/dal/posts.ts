@@ -60,13 +60,18 @@ export async function fetchPosts(
   const hasQuery = safeQuery.length > 0;
 
   const filterClause = hasQuery
+    // 只有非匿名消息才会查找用户名、昵称、QQ号相关的帖子
     ? `AND (
         p.title LIKE ? OR
-        u.username LIKE ? OR
-        u.nickname LIKE ? OR
-        u.user_qq_number LIKE ? OR
         p.content LIKE ? OR
-        p.post_type LIKE ?
+        p.post_type LIKE ? OR
+        (
+          p.is_anonymous = 0 AND (
+            u.username LIKE ? OR
+            u.nickname LIKE ? OR
+            u.user_qq_number LIKE ?
+          )
+        )
       )`
     : '';
 
