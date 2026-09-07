@@ -6,7 +6,7 @@ export const metadata: Metadata = {
 }
 export default async function Page() {
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-5xl">
       <CreateForm />
     </div>
   );

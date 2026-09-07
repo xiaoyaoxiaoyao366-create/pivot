@@ -9,10 +9,13 @@ import {
 import { Button } from '@/app/ui/button';
 import { useState } from 'react';
 import { createPost } from '@/app/lib/actions';
+import PostBody from '@/app/ui/components/post-body';
+import { useAuth } from '@/app/ui/providers/auth-provider';
 import { Toggle } from '@/app/ui/settings/settings-panel';
 
 export default function CreateForm() {
   const router = useRouter();
+  const { nickname, avatar } = useAuth();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [anonymous, setAnonymous] = useState(false);
@@ -42,17 +45,21 @@ export default function CreateForm() {
   };
 
   return (
-    <form action={handleSubmit} className="space-y-5">
-      <div className="space-y-1">
-        <h2 className="text-xl font-semibold text-[#1F2937]">
-          发布新帖
-        </h2>
-        <p className="text-sm text-[#64748B]">
-          分享你的想法，参与校园讨论
-        </p>
-      </div>
+    <form
+      action={handleSubmit}
+      className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]"
+    >
+      <div className="min-w-0 space-y-5">
+        <div className="space-y-1">
+          <h2 className="text-xl font-semibold text-[#1F2937]">
+            发布新帖
+          </h2>
+          <p className="text-sm text-[#64748B]">
+            分享你的想法，参与校园讨论
+          </p>
+        </div>
 
-      <div className="space-y-4">
+        <div className="space-y-4">
         {/* 标题 */}
         <div>
           <label
@@ -97,48 +104,73 @@ export default function CreateForm() {
             onChange={(e) => setContent(e.target.value)}
           />
         </div>
-        <Toggle
-          checked={anonymous}
-          name="anonymous"
-          onChange={(next) => {
-            setAnonymous(next);
-          }}
-          label="匿名发布"
-          description="发布帖子时匿名"
-        />
-        {/* 错误提示 */}
-        <div
-          className="flex min-h-[20px] items-center gap-1.5"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {message && (
-            <>
-              <ExclamationCircleIcon className="h-4 w-4 shrink-0 text-red-500" />
-              <p className="text-sm text-red-500">{message}</p>
-            </>
-          )}
+          <Toggle
+            checked={anonymous}
+            name="anonymous"
+            onChange={(next) => {
+              setAnonymous(next);
+            }}
+            label="匿名发布"
+            description="发布帖子时匿名"
+          />
+          {/* 错误提示 */}
+          <div
+            className="flex min-h-[20px] items-center gap-1.5"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {message && (
+              <>
+                <ExclamationCircleIcon className="h-4 w-4 shrink-0 text-red-500" />
+                <p className="text-sm text-red-500">{message}</p>
+              </>
+            )}
+          </div>
+        </div>
+        <input type="hidden" name="anonymous" value={anonymous ? '1' : '0'} />
+
+        <div className="flex justify-end gap-3 sm:gap-4">
+          <Link
+            href="/mainpage/campuswall"
+            className="flex h-10 flex-1 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#374151] transition-colors hover:bg-gray-50 sm:flex-none"
+          >
+            取消
+          </Link>
+          <Button
+            aria-disabled={isPending}
+            className="flex-1 transition-all hover:shadow-lg hover:shadow-[#936dff]/25 active:scale-[0.98] sm:flex-none"
+          >
+            {isPending ? '发布中...' : '发布'}
+          </Button>
         </div>
       </div>
-      <input type="hidden" name="anonymous" value={anonymous ? '1' : '0'} />
 
-
-      <div className="flex justify-end gap-3 sm:gap-4">
-        <Link
-          href="/mainpage/campuswall"
-          className="flex h-10 flex-1 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#374151] transition-colors hover:bg-gray-50 sm:flex-none"
+      <aside className="min-w-0 lg:sticky lg:top-6">
+        <p className="mb-2 text-sm font-medium text-[var(--color-muted)]">
+          发布后的样子
+        </p>
+        <div
+          aria-hidden
+          className="pointer-events-none rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-5"
         >
-          取消
-        </Link>
-        <Button
-          aria-disabled={isPending}
-          className="flex-1 transition-all hover:shadow-lg hover:shadow-[#936dff]/25 active:scale-[0.98] sm:flex-none"
-        >
-          {isPending ? '发布中...' : '发布'}
-        </Button>
-      </div>
-
-
+          <PostBody
+            title={title.trim() || '标题'}
+            authorNickname={nickname || '我'}
+            authorQQNumber=""
+            authorAvatar={avatar}
+            hasAuthorQQ={false}
+            content={content}
+            postType={null}
+            isAnonymous={anonymous ? 1 : 0}
+            createTime={new Date()}
+          />
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-slate-400">
+          {anonymous
+            ? '匿名发布后，卡片只显示「匿名用户」，不会带上你的昵称和头像。'
+            : '发布后会用你现在的昵称和头像；想改身份，先去「我的」里更新资料。'}
+        </p>
+      </aside>
     </form>
   );
 }
