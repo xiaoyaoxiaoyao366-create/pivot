@@ -4,7 +4,7 @@ import pool from '@/app/lib/db';
 import { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { revalidatePath } from 'next/cache';
 import { requireAuth, getCurrentUserJWTPid, getCurrentUserJWTP } from '@/auth';
-import { fetchUserById, fetchPosts } from '@/app/lib/dal';
+import { fetchUserById, fetchPosts, insertPost } from '@/app/lib/dal';
 import type { ActionResult, FetchPostsResult, PostListCursor } from '@/app/lib/types';
 import { mapPostCardForClient } from '@/app/lib/utils';
 import {
@@ -36,24 +36,12 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
       message: '账号不存在，请重新登录后再试',
     };
   }
-  const date = new Date();
-
   try {
-    const [result] = await pool.query(
-      'INSERT INTO post_cards (author_id,title,content,create_time,is_anonymous) VALUES (?, ?, ?, ?, ?)',
-      [authorId, title, content, date, anonymous],
-    );
-    const insertResult = result as ResultSetHeader;
+    await insertPost({ authorId, title, content, anonymous });
     revalidatePath('/mainpage/campuswall');
-    if (insertResult.affectedRows === 1) {
-      return {
-        message: '帖子创建成功',
-        success: true,
-      };
-    }
     return {
-      message: '帖子创建失败',
-      success: false,
+      message: '帖子创建成功',
+      success: true,
     };
   } catch (error) {
     console.error(error);

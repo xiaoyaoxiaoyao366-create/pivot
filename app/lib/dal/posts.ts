@@ -1,4 +1,5 @@
 import pool from '@/app/lib/db';
+import type { ResultSetHeader } from 'mysql2';
 import type { FetchPostsResult, PostCardDB, PostListCursor } from '@/app/lib/types';
 import { searchQuerySchema } from '@/app/lib/validations';
 import { toDate } from '@/app/lib/utils';
@@ -37,6 +38,25 @@ const POST_SELECT = `
   LEFT JOIN user_praises up ON up.post_id = p.post_id AND up.user_id = ?
   LEFT JOIN user_favorites uf ON uf.post_id = p.post_id AND uf.user_id = ?
 `;
+
+/** 站内用户发布校园墙帖子，返回新 post_id */
+export async function insertPost(data: {
+  authorId: number;
+  title: string;
+  content: string;
+  anonymous: 0 | 1;
+}): Promise<number> {
+  try {
+    const [result] = await pool.query<ResultSetHeader>(
+      'INSERT INTO post_cards (author_id, title, content, create_time, is_anonymous) VALUES (?, ?, ?, ?, ?)',
+      [data.authorId, data.title, data.content, new Date(), data.anonymous],
+    );
+    return result.insertId;
+  } catch (error) {
+    console.error('数据库错误：', error);
+    throw new Error('无法写入帖子！');
+  }
+}
 
 function toCursor(post: PostCardDB): PostListCursor {
   return {

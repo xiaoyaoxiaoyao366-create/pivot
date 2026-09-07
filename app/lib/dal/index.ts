@@ -4,6 +4,7 @@ export {
   fetchPraisedPostsByUser,
   fetchFavoritedPostsByUser,
   fetchHomeHotPosts,
+  insertPost,
 } from './posts';
 export {
   fetchSecondHandPosts,
