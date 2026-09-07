@@ -18,6 +18,8 @@ export interface SecondHandCardProps {
   hasAuthorQQ: boolean;
   shareCount: number;
   openSecondHandPostId?: number | null;
+  /** 同页重复帖只让一张卡挂弹窗 */
+  ownsModal?: boolean;
 }
 
 export default function SecondHandCard({
@@ -34,8 +36,9 @@ export default function SecondHandCard({
   hasAuthorQQ,
   shareCount = 0,
   openSecondHandPostId = null,
+  ownsModal = true,
 }: SecondHandCardProps) {
-  const modal = useSecondHandModal({ postId, openSecondHandPostId });
+  const modal = useSecondHandModal({ postId, openSecondHandPostId, ownsModal });
 
   return (
     <>
@@ -65,7 +68,7 @@ export default function SecondHandCard({
         />
       </article>
 
-      {modal.mounted ? (
+      {ownsModal && modal.mounted ? (
         <SecondHandModal
           postId={postId}
           postItemName={postItemName}

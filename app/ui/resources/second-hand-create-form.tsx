@@ -10,9 +10,10 @@ import {
 } from '@heroicons/react/24/outline';
 import { Button } from '@/app/ui/button';
 import FilterChips from '@/app/ui/components/filter-chips';
-import SecondHandBody from '@/app/ui/components/second-hand-body';
+import SecondHandCard from '@/app/ui/components/second-hand-card';
 import { Toggle } from '@/app/ui/settings/settings-panel';
 import { createSecondHandPost } from '@/app/lib/actions';
+import { useAuth } from '@/app/ui/providers/auth-provider';
 import {
   MAX_PRICE_YUAN,
   SECOND_HAND_POST_TYPES,
@@ -35,6 +36,7 @@ function yuanInputToCent(raw: string): number | null {
 
 export default function SecondHandCreateForm() {
   const router = useRouter();
+  const { username, nickname, avatar, userQQNumber } = useAuth();
   // 默认为出售类型
   const [sellingType, setSellingType] = useState<string>(SECOND_HAND_SELLING_TYPES[0]);
   // 默认为学习资料类型
@@ -263,25 +265,26 @@ export default function SecondHandCreateForm() {
         <p className="mb-2 text-sm font-medium text-[var(--color-muted)]">
           发布后的样子
         </p>
-        <div
-          aria-hidden
-          className="pointer-events-none rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-5"
-        >
-          <SecondHandBody
+        <div aria-hidden className="pointer-events-none">
+          <SecondHandCard
+            postId={0}
             postItemName={itemName.trim() || '物品名称'}
             priceCent={negotiable ? null : yuanInputToCent(priceYuan)}
             content={content}
             sellingType={sellingType}
             postType={postType}
             createTime={new Date()}
-            authorNickname="我"
-            authorQQNumber=""
-            authorAvatar={null}
-            hasAuthorQQ={false}
+            authorNickname={nickname || username || '我'}
+            authorQQNumber={userQQNumber ?? ''}
+            authorAvatar={avatar}
+            hasAuthorQQ={Boolean(userQQNumber)}
+            shareCount={0}
+            openSecondHandPostId={null}
+            ownsModal={false}
           />
         </div>
         <p className="mt-3 text-xs leading-relaxed text-slate-400">
-          发布后，联系方式会展示你个人资料中的 QQ 号，记得先在「我的」里填好。
+          发布后会用你现在的昵称、头像和 QQ；想改身份或联系方式，先去「我的」里更新资料。
         </p>
       </aside>
     </form>

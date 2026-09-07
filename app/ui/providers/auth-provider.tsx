@@ -8,6 +8,7 @@ interface AuthContextValue {
   nickname: string | null;
   userGroup: string | null;
   avatar: string | null;
+  userQQNumber: string | null;
 }
 
 const AuthContext = createContext<AuthContextValue>({
@@ -16,6 +17,7 @@ const AuthContext = createContext<AuthContextValue>({
   nickname: null,
   userGroup: null,
   avatar: null,
+  userQQNumber: null,
 });
 
 export function AuthProvider({
@@ -25,6 +27,7 @@ export function AuthProvider({
   nickname,
   userGroup,
   avatar,
+  userQQNumber,
 }: {
   children: ReactNode;
   isLoggedIn: boolean;
@@ -32,9 +35,12 @@ export function AuthProvider({
   nickname: string | null;
   userGroup: string | null;
   avatar: string | null;
+  userQQNumber: string | null;
 }) {
   return (
-    <AuthContext.Provider value={{ isLoggedIn, username, nickname, userGroup, avatar }}>
+    <AuthContext.Provider
+      value={{ isLoggedIn, username, nickname, userGroup, avatar, userQQNumber }}
+    >
       {children}
     </AuthContext.Provider>
   );

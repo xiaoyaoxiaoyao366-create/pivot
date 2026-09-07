@@ -9,13 +9,13 @@ import {
 import { Button } from '@/app/ui/button';
 import { useState } from 'react';
 import { createPost } from '@/app/lib/actions';
-import PostBody from '@/app/ui/components/post-body';
+import PostCard from '@/app/ui/components/post-card';
 import { useAuth } from '@/app/ui/providers/auth-provider';
 import { Toggle } from '@/app/ui/settings/settings-panel';
 
 export default function CreateForm() {
   const router = useRouter();
-  const { nickname, avatar } = useAuth();
+  const { username, nickname, avatar, userQQNumber } = useAuth();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [anonymous, setAnonymous] = useState(false);
@@ -60,50 +60,50 @@ export default function CreateForm() {
         </div>
 
         <div className="space-y-4">
-        {/* 标题 */}
-        <div>
-          <label
-            className="mb-2 block text-sm font-medium text-[#374151]"
-            htmlFor="title"
-          >
-            标题
-          </label>
-          <div className="relative">
-            <input
-              className="peer block w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] py-3 pl-11 text-sm text-[#1F2937] outline-none transition-all placeholder:text-[#9CA3AF] focus:border-[#936dff] focus:bg-white focus:ring-2 focus:ring-[#936dff]/20"
-              id="title"
-              type="text"
-              name="title"
-              placeholder="给你的帖子起个标题"
-              required
-              maxLength={50}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-            <ChatBubbleLeftRightIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#9CA3AF] transition-colors peer-focus:text-[#936dff]" />
+          {/* 标题 */}
+          <div>
+            <label
+              className="mb-2 block text-sm font-medium text-[#374151]"
+              htmlFor="title"
+            >
+              标题
+            </label>
+            <div className="relative">
+              <input
+                className="peer block w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] py-3 pl-11 text-sm text-[#1F2937] outline-none transition-all placeholder:text-[#9CA3AF] focus:border-[#936dff] focus:bg-white focus:ring-2 focus:ring-[#936dff]/20"
+                id="title"
+                type="text"
+                name="title"
+                placeholder="给你的帖子起个标题"
+                required
+                maxLength={50}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+              <ChatBubbleLeftRightIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#9CA3AF] transition-colors peer-focus:text-[#936dff]" />
+            </div>
           </div>
-        </div>
 
-        {/* 内容 */}
-        <div>
-          <label
-            className="mb-2 block text-sm font-medium text-[#374151]"
-            htmlFor="content"
-          >
-            内容
-          </label>
-          <textarea
-            className="block w-full resize-none rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-sm text-[#1F2937] outline-none transition-all placeholder:text-[#9CA3AF] focus:border-[#936dff] focus:bg-white focus:ring-2 focus:ring-[#936dff]/20"
-            id="content"
-            name="content"
-            placeholder="说点什么吧..."
-            rows={6}
-            required
-            maxLength={2000}
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-          />
-        </div>
+          {/* 内容 */}
+          <div>
+            <label
+              className="mb-2 block text-sm font-medium text-[#374151]"
+              htmlFor="content"
+            >
+              内容
+            </label>
+            <textarea
+              className="block w-full resize-none rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-sm text-[#1F2937] outline-none transition-all placeholder:text-[#9CA3AF] focus:border-[#936dff] focus:bg-white focus:ring-2 focus:ring-[#936dff]/20"
+              id="content"
+              name="content"
+              placeholder="说点什么吧..."
+              rows={6}
+              required
+              maxLength={2000}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+            />
+          </div>
           <Toggle
             checked={anonymous}
             name="anonymous"
@@ -149,20 +149,30 @@ export default function CreateForm() {
         <p className="mb-2 text-sm font-medium text-[var(--color-muted)]">
           发布后的样子
         </p>
-        <div
-          aria-hidden
-          className="pointer-events-none rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-5"
-        >
-          <PostBody
+        <div aria-hidden className="pointer-events-none">
+          <PostCard
+            postId={0}
             title={title.trim() || '标题'}
-            authorNickname={nickname || '我'}
-            authorQQNumber=""
+            authorUsername={username ?? ''}
+            authorNickname={nickname || username || '我'}
+            authorQQNumber={userQQNumber ?? ''}
             authorAvatar={avatar}
-            hasAuthorQQ={false}
+            hasAuthorQQ={Boolean(userQQNumber)}
             content={content}
             postType={null}
+            viewCount={0}
+            praiseCount={0}
+            commentCount={0}
+            shareCount={0}
+            isPraised={0}
+            isFavorited={0}
+            isDeleted={0}
             isAnonymous={anonymous ? 1 : 0}
+            imgsUrl={null}
             createTime={new Date()}
+            openPostId={null}
+            isAdmin={false}
+            ownsModal={true}
           />
         </div>
         <p className="mt-3 text-xs leading-relaxed text-slate-400">
