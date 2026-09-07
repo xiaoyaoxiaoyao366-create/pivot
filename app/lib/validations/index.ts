@@ -76,6 +76,15 @@ export const changeNicknameSchema = z.object({
   nickname: nicknameSchema,
 });
 
+export const changeUserQQNumberSchema = z.object({
+  userQQNumber: z
+    .string({ error: 'QQ号不合法！' })
+    .trim()
+    .max(11, 'QQ号最长11位')
+    .regex(/^$|^[0-9]+$/, 'QQ号只能包含数字')
+    .transform((value) => (value === '' ? null : value)),
+});
+
 // 头像最大大小为2MB
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 

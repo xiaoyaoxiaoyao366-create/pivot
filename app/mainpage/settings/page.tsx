@@ -15,6 +15,7 @@ export default async function Page() {
       username={user?.username ?? ""}
       nickname={user?.nickname ?? ""}
       avatar={user?.avatar ?? null}
+      userQQNumber={user?.user_qq_number ?? null}
     />
   );
 }

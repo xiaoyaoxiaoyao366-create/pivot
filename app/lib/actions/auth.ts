@@ -13,13 +13,14 @@ import {
 } from '@/auth';
 import { mkdir, unlink, writeFile } from 'fs/promises';
 import path from 'path';
-import { fetchUserById, isUsernameTaken, updateUsername, updateNickname, isUserBanned, updateAvatar } from '@/app/lib/dal';
+import { fetchUserById, isUsernameTaken, updateUsername, updateNickname, isUserBanned, updateAvatar, updateUserQQNumber } from '@/app/lib/dal';
 import type { ActionResult, UserDB } from '@/app/lib/types';
 import {
   AVATAR_MIME_TO_EXT,
   avatarFileSchema,
   changeNicknameSchema,
   changeUsernameSchema,
+  changeUserQQNumberSchema,
   firstIssueMessage,
   formValues,
   loginSchema,
@@ -168,7 +169,48 @@ export async function changeUsername(
     return { success: false, message: '更改失败，请稍后再试' };
   }
 }
+// 更改当前用户的QQ号
+export async function changeUserQQNumber(
+  _prevState: ActionResult | undefined,
+  formData: FormData,
+): Promise<ActionResult> {
+  const userId = await getCurrentUserJWTPid();
+  if (!userId) {
+    return { success: false, message: '请先登录后再更改QQ号' };
+  }
 
+  const parsed = changeUserQQNumberSchema.safeParse(formValues(formData));
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: firstIssueMessage(parsed.error, 'QQ号不合法！'),
+    };
+  }
+
+  const { userQQNumber } = parsed.data;
+
+  try {
+    const current = await fetchUserById(userId);
+    if (!current) {
+      return { success: false, message: '账号不存在，请重新登录后再试' };
+    }
+
+    if (current.user_qq_number === userQQNumber) {
+      return { success: true, message: 'QQ号未变更' };
+    }
+
+    const updated = await updateUserQQNumber(userId, userQQNumber);
+    if (!updated) {
+      return { success: false, message: '更改失败，请稍后再试' };
+    }
+
+    revalidatePath('/mainpage', 'layout');
+    return { success: true, message: 'QQ号已更新' };
+  } catch (error) {
+    console.error('更改QQ号错误', error);
+    return { success: false, message: '更改失败，请稍后再试' };
+  }
+}
 /** 更改当前登录用户的昵称 */
 export async function changeNickname(
   _prevState: ActionResult | undefined,

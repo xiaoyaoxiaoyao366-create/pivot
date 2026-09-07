@@ -85,6 +85,22 @@ export async function updateNickname(
   }
 }
 
+export async function updateUserQQNumber(
+  userId: number,
+  userQQNumber: string | null,
+): Promise<boolean> {
+  try {
+    const [result] = await pool.query<ResultSetHeader>(
+      'UPDATE users SET user_qq_number = ? WHERE id = ?',
+      [userQQNumber, userId],
+    );
+    return result.affectedRows === 1;
+  } catch (error) {
+    console.error('数据库错误：', error);
+    throw error;
+  }
+}
+
 /** 更新头像路径，成功返回 true */
 export async function updateAvatar(
   userId: number,

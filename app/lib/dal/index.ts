@@ -19,4 +19,5 @@ export {
   updateAvatar,
   isUserBanned,
   updateUserBanned,
+  updateUserQQNumber,
 } from './users';

@@ -8,7 +8,7 @@
 import { useActionState, useEffect, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { changeAvatar, changeNickname, changeUsername } from "@/app/lib/actions";
+import { changeAvatar, changeNickname, changeUsername, changeUserQQNumber } from "@/app/lib/actions";
 import { PageShell } from "@/app/ui/components/page-frame";
 import Image from "next/image";
 
@@ -87,15 +87,18 @@ export default function SettingsPanel({
   username,
   nickname,
   avatar,
+  userQQNumber,
 }: {
   username: string;
   nickname: string;
   avatar: string | null;
+  userQQNumber: string | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const [draftUsername, setDraftUsername] = useState(username);
   const [draftNickname, setDraftNickname] = useState(nickname);
+  const [draftUserQQNumber, setDraftUserQQNumber] = useState(userQQNumber?.toString() ?? "");
   const [notifyReply, setNotifyReply] = useState(true);
   const [notifyActivity, setNotifyActivity] = useState(false);
   const [compactList, setCompactList] = useState(false);
@@ -109,6 +112,11 @@ export default function SettingsPanel({
     changeNickname,
     undefined,
   );
+  const [userQQNumberState, userQQNumberAction, isUserQQNumberPending] = useActionState(
+    changeUserQQNumber,
+    undefined,
+  );
+
   const [avatarState, avatarAction, isAvatarPending] = useActionState(
     changeAvatar,
     undefined,
@@ -294,6 +302,35 @@ export default function SettingsPanel({
                   {isNicknamePending ? "保存中…" : "更改昵称"}
                 </button>
                 <FieldStatus state={nicknameState} />
+              </form>
+              <form action={userQQNumberAction} className="space-y-3">
+                <div>
+                  <label
+                    className="mb-2 block text-sm font-medium text-[var(--color-charcoal)]"
+                    htmlFor="userQQNumber"
+                  >
+                    QQ号
+                  </label>
+                  <input
+                    id="userQQNumber"
+                    name="userQQNumber"
+                    value={draftUserQQNumber}
+                    onChange={(e) => setDraftUserQQNumber(e.target.value)}
+                    maxLength={11}
+                    className={fieldClass}
+                  />
+                  <p className="mt-1.5 text-xs text-[var(--color-muted)]">
+                    可留空；填写时仅数字，最长 11 位
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  disabled={isUserQQNumberPending}
+                  className={`${saveButtonClass} w-full sm:w-auto`}
+                >
+                  {isUserQQNumberPending ? "保存中…" : "更改QQ号"}
+                </button>
+                <FieldStatus state={userQQNumberState} />
               </form>
             </div>
           </section>
