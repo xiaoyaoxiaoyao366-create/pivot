@@ -2,12 +2,15 @@
 
 import pool from '@/app/lib/db';
 import type { ResultSetHeader } from 'mysql2';
-import { getCurrentUserJWTP } from '@/auth';
-import { fetchSecondHandPosts } from '@/app/lib/dal';
+import { revalidatePath } from 'next/cache';
+import { getCurrentUserJWTP, getCurrentUserJWTPid, requireAuth } from '@/auth';
+import { fetchSecondHandPosts, insertSecondHandPost } from '@/app/lib/dal';
 import { mapSecondHandForClient } from '@/app/lib/utils';
 import {
+  createSecondHandPostSchema,
   fetchMoreSecondHandSchema,
   firstIssueMessage,
+  formValues,
   shareSecondHandPostSchema,
 } from '@/app/lib/validations';
 import type { ActionResult, FetchSecondHandResult, SecondHandListCursor } from '@/app/lib/types';
@@ -59,6 +62,41 @@ export async function fetchMoreSecondHandPosts(
     posts: result.posts.map((post) => mapSecondHandForClient(post, isLoggedIn)),
     nextCursor: result.nextCursor,
   };
+}
+
+/** 站内用户发布二手帖（对齐 createPost：鉴权 → Zod → DAL 写入 → 刷新列表） */
+export async function createSecondHandPost(formData: FormData): Promise<ActionResult> {
+  await requireAuth();
+  // 解析表单数据
+  const parsed = createSecondHandPostSchema.safeParse(formValues(formData));
+  // 如果解析失败，返回错误信息
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: firstIssueMessage(parsed.error, '发布失败'),
+    };
+  }
+  // 获取用户信息
+  const authorId = await getCurrentUserJWTPid();
+  // 如果用户信息不存在，返回错误信息
+  if (!authorId) {
+    return {
+      success: false,
+      message: '账号不存在，请重新登录后再试',
+    };
+  }
+
+  try {
+    // 操作数据库，插入二手贴
+    await insertSecondHandPost({ authorId, ...parsed.data });
+    // 刷新二手资源页面
+    revalidatePath('/mainpage/resources');
+    // 返回成功信息
+    return { success: true, message: '发布成功' };
+  } catch (error) {
+    console.error('发布二手帖错误', error);
+    return { success: false, message: '数据库错误：无法发布二手帖！' };
+  }
 }
 
 /** 累计二手帖分享次数；链接复制在客户端 ShareButton 完成 */

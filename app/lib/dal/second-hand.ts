@@ -1,4 +1,5 @@
 import pool from '@/app/lib/db';
+import type { ResultSetHeader } from 'mysql2';
 import type {
   FetchSecondHandResult,
   SecondHandFilters,
@@ -163,6 +164,38 @@ export async function fetchTodaySecondHandPosts(
   } catch (error) {
     console.error('数据库错误：', error);
     throw new Error('无法获取今日二手帖！');
+  }
+}
+
+/** 站内用户发布二手帖，返回新 post_id */
+export async function insertSecondHandPost(data: {
+  authorId: number;
+  postItemName: string;
+  priceCent: number | null;
+  content: string;
+  sellingType: string;
+  postType: string;
+}): Promise<number> {
+  try {
+    // 直接返回一个写操作的专属类型的结果
+    const [result] = await pool.query<ResultSetHeader>(
+      `INSERT INTO second_hand_posts
+         (author_id, post_item_name, price_cent, content, selling_type, post_type, create_time)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        data.authorId,
+        data.postItemName,
+        data.priceCent,
+        data.content,
+        data.sellingType,
+        data.postType,
+        new Date(),
+      ],
+    );
+    return result.insertId;
+  } catch (error) {
+    console.error('数据库错误：', error);
+    throw new Error('无法发布二手帖！');
   }
 }
 

@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-09-07",
+    "macrostructure": "Workbench",
+    "theme": "existing-brand",
+    "enrichment": "none",
+    "brief": "二手发布页：左表单工作台 + 右实时预览（复用 SecondHandBody）"
+  },
+  {
     "date": "2026-09-04",
     "macrostructure": "Split Studio",
     "theme": "existing-brand",

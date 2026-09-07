@@ -44,6 +44,7 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
       [authorId, title, content, date, anonymous],
     );
     const insertResult = result as ResultSetHeader;
+    revalidatePath('/mainpage/campuswall');
     if (insertResult.affectedRows === 1) {
       return {
         message: '帖子创建成功',

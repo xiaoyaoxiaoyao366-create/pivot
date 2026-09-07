@@ -10,6 +10,7 @@ export {
   countTodaySecondHandPosts,
   fetchTodaySecondHandPosts,
   fetchSecondHandPostById,
+  insertSecondHandPost,
 } from './second-hand';
 export {
   fetchUserById,

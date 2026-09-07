@@ -329,3 +329,48 @@ export const fetchMoreSecondHandSchema = z
   })
   .transform(normalizePriceFilter);
 
+/** 站内发布二手帖：面议与价格互斥，价格按元输入、转分入库 */
+// 输入的是一个对象
+export const createSecondHandPostSchema = z
+  .object({
+    // 物品名称
+    postItemName: z
+      .string({ error: '物品名称至少需要2个字符' })
+      .trim()
+      .min(2, '物品名称至少需要2个字符')
+      .max(30, '物品名称最多30个字符'),
+    // 正文内容
+    content: z
+      .string({ error: '描述至少需要5个字符' })
+      .trim()
+      .min(5, '描述至少需要5个字符')
+      .max(2000, '描述最多2000个字符'),
+    // 出售/求购
+    sellingType: z.enum(SECOND_HAND_SELLING_TYPES, { error: '请选择出售或求购' }),
+    // 物品类型
+    postType: z.enum(SECOND_HAND_POST_TYPES, { error: '请选择物品类型' }),
+    // 面议/价格
+    priceNegotiable: z.preprocess(
+      (value) => value === true || value === 'true' || value === '1' || value === 'on',
+      z.boolean(),
+    ),
+    // 价格
+    priceYuan: optionalPriceYuanParam,
+  })
+  // 面议与价格互斥
+  .refine((data) => data.priceNegotiable || data.priceYuan != null, {
+    message: '请填写价格或选择面议',
+    path: ['priceYuan'],
+  })
+  // 转换为数据库需要的格式
+  .transform((data) => ({
+    postItemName: data.postItemName,
+    content: data.content,
+    sellingType: data.sellingType,
+    postType: data.postType,
+    priceCent:
+      data.priceNegotiable || data.priceYuan == null
+        ? null
+        : yuanToCent(data.priceYuan),
+  }));
+

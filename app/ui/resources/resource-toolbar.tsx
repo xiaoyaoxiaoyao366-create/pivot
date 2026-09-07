@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useDebouncedCallback } from 'use-debounce';
@@ -46,7 +47,6 @@ export default function ResourceToolbar() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const { replace } = useRouter();
-  const [notice, setNotice] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(true);
 
   const sellingValue = sellingType ?? '全部';
@@ -134,24 +134,14 @@ export default function ResourceToolbar() {
           {filtersOpen ? '收起' : '展开'}
         </button>
         <Search placeholder="搜索物品名称或描述..." />
-        <button
-          type="button"
-          onClick={() => setNotice('发布帖子即将开放，敬请期待。')}
+        <Link
+          href="/mainpage/resources/create"
           className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[var(--color-brand-purple)] px-4 text-sm font-medium text-white shadow-[0_4px_12px_-4px_rgba(147,109,255,0.5)] transition-all duration-200 hover:scale-105 hover:bg-[var(--color-brand-deep-purple)] hover:shadow-[0_8px_16px_-6px_rgba(147,109,255,0.6)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-purple)] active:scale-95"
         >
           <PlusIcon className="h-4 w-4" />
           发布帖子
-        </button>
+        </Link>
       </div>
-
-      {notice ? (
-        <p
-          className="mt-3 rounded-xl bg-[var(--color-lavender-light)] px-3 py-2 text-sm text-[var(--color-brand-deep-purple)]"
-          role="status"
-        >
-          {notice}
-        </p>
-      ) : null}
 
       <div
         id="resource-filters"
