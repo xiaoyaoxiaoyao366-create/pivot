@@ -32,19 +32,45 @@ export function useModalPresence() {
   return { mounted, visible, show, hide };
 }
 
-export function useLockScrollOnEscape(mounted: boolean, onEscape: () => void) {
+let htmlLockCount = 0;
+
+function lockHtmlScroll() {
+  htmlLockCount += 1;
+  document.documentElement.style.overflow = 'hidden';
+}
+function unlockHtmlScroll() {
+  htmlLockCount = Math.max(0, htmlLockCount - 1);
+  if (htmlLockCount === 0) document.documentElement.style.overflow = '';
+}
+
+// 下面函数的功能是：当mounted为true时，按下Escape键时，调用onEscape函数
+export function useLockScrollOnEscape(
+  mounted: boolean,
+  onEscape: () => void,
+  options?: { capture?: boolean },
+) {
+  const capture = options?.capture ?? false;
+
   useEffect(() => {
+    // 如果没有挂载组件，就直接什么都不做
     if (!mounted) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onEscape();
+      if (capture) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+      onEscape();
     };
-    document.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
+    // 按下Escape键时，调用onEscape函数
+    document.addEventListener('keydown', onKey, capture);
+    lockHtmlScroll();
+    // 组件卸载的时候会去除监听器并且去除页面滚动的锁定
     return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
+      document.removeEventListener('keydown', onKey, capture);
+      unlockHtmlScroll();
     };
-  }, [mounted, onEscape]);
+  }, [mounted, onEscape, capture]);
 }
 
 export function buildModalQueryString(

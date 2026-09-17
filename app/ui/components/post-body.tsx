@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { formatPostTime, toDate } from '@/app/lib/utils';
+import { formatPostTime, parseImgsUrl, toDate } from '@/app/lib/utils';
 import { CopyToast, useCopyToast } from '@/app/ui/components/copy-toast';
 import ExpandablePostText from '@/app/ui/components/expandable-post-text';
+import PostImages from '@/app/ui/components/post-images';
 import { useAuth } from '@/app/ui/providers/auth-provider';
 
 interface PostBodyProps {
@@ -17,6 +18,7 @@ interface PostBodyProps {
   content: string | null;
   postType: string | null;
   isAnonymous: number;
+  imgsUrl: string | null;
   createTime: Date | string;
   /** 瀑布流卡片：移动端正文最多 6 行，溢出时显示「查看全文」 */
   expandable?: boolean;
@@ -37,6 +39,7 @@ export default function PostBody({
   content,
   postType,
   isAnonymous,
+  imgsUrl,
   createTime,
   expandable = false,
   onExpand,
@@ -51,6 +54,7 @@ export default function PostBody({
   const displayName = anonymous ? '匿名用户' : authorNickname || '未知用户';
   const initial = Array.from(displayName.trim())[0] || '匿';
   const body = content?.trim() || '';
+  const imageUrls = parseImgsUrl(imgsUrl);
   const createdAt = toDate(createTime);
   const createdAtIso = Number.isNaN(createdAt.getTime()) ? undefined : createdAt.toISOString();
   const loginHref = `/login?callbackUrl=${encodeURIComponent(pathname)}`;
@@ -169,6 +173,12 @@ export default function PostBody({
         ) : (
           <div className={title ? 'mt-2' : ''}>{bodyContent}</div>
         )}
+
+        {imageUrls.length > 0 ? (
+          <div className="mt-3">
+            <PostImages urls={imageUrls} variant={variant} />
+          </div>
+        ) : null}
       </div>
     </>
   );

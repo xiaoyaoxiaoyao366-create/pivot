@@ -33,6 +33,28 @@ export function toDate(value: Date | string) {
   return value instanceof Date ? value : new Date(value);
 }
 
+/**
+ * imgs_url → 图片路径数组；非法/空值兜底 []。
+ * 注意入参有两种形态：DB 的 JSON 列经 mysql2 已解析成数组；
+ * 表单预览等处传入的仍是 JSON 字符串，这里统一兼容。
+ */
+export function parseImgsUrl(imgsUrl: unknown): string[] {
+  if (!imgsUrl) return [];
+  // 定义一个变量：用来存放编码后的图片路径数组
+  let parsed: unknown = imgsUrl;
+  // 如果传入的是字符串，就解析为数组
+  if (typeof imgsUrl === 'string') {
+    try {
+      parsed = JSON.parse(imgsUrl);
+    } catch {
+      return [];
+    }
+  }
+  // 将解析好的数组过滤非法值并且返回
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter((item): item is string => typeof item === 'string' && item.length > 0);
+}
+
 function mapAuthorForClient<T extends {
   authorNickname: string | null;
   authorUsername: string | null;

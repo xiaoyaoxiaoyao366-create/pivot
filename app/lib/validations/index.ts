@@ -110,6 +110,14 @@ export const avatarFileSchema = z
     '仅支持 JPG / PNG / WebP / GIF',
   );
 
+/** 帖子图片数量上限 */
+export const MAX_POST_IMAGES = 9;
+
+/** 帖子图片：走 FormData.getAll('images')，逐张复用头像的文件规则 */
+export const postImagesSchema = z
+  .array(avatarFileSchema, { error: '图片不合法' })
+  .max(MAX_POST_IMAGES, `最多 ${MAX_POST_IMAGES} 张图片`);
+
 export const postIdSchema = z.coerce
   .number({ error: '帖子 ID 不合法' })
   .int('帖子 ID 不合法')

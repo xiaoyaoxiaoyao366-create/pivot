@@ -175,13 +175,14 @@ export async function insertSecondHandPost(data: {
   content: string;
   sellingType: string;
   postType: string;
+  imgsUrl: string | null;
 }): Promise<number> {
   try {
     // 直接返回一个写操作的专属类型的结果
     const [result] = await pool.query<ResultSetHeader>(
       `INSERT INTO second_hand_posts
-         (author_id, post_item_name, price_cent, content, selling_type, post_type, create_time)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+         (author_id, post_item_name, price_cent, content, selling_type, post_type, create_time, imgs_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         data.authorId,
         data.postItemName,
@@ -190,6 +191,7 @@ export async function insertSecondHandPost(data: {
         data.sellingType,
         data.postType,
         new Date(),
+        data.imgsUrl,
       ],
     );
     return result.insertId;

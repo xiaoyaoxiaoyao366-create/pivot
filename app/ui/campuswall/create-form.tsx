@@ -9,6 +9,7 @@ import {
 import { Button } from '@/app/ui/button';
 import { useState } from 'react';
 import { createPost } from '@/app/lib/actions';
+import ImagePicker, { useImagePicker } from '@/app/ui/components/image-picker';
 import PostCard from '@/app/ui/components/post-card';
 import { useAuth } from '@/app/ui/providers/auth-provider';
 import { Toggle } from '@/app/ui/settings/settings-panel';
@@ -21,17 +22,22 @@ export default function CreateForm() {
   const [anonymous, setAnonymous] = useState(false);
   const [message, setMessage] = useState('');
   const [isPending, setIsPending] = useState(false);
+  const imagePicker = useImagePicker();
 
   const handleSubmit = async (formData: FormData) => {
     setMessage('');
     setIsPending(true);
 
     try {
+      // 文件以 state 为准重建，保证缩略图移除后不会多传
+      formData.delete('images');
+      imagePicker.files.forEach((file) => formData.append('images', file));
       const result = await createPost(formData);
       if (result.success) {
         setTitle('');
         setContent('');
         setAnonymous(false);
+        imagePicker.clear();
         router.push('/mainpage/campuswall');
         router.refresh();
       } else {
@@ -104,6 +110,7 @@ export default function CreateForm() {
               onChange={(e) => setContent(e.target.value)}
             />
           </div>
+          <ImagePicker picker={imagePicker} />
           <Toggle
             checked={anonymous}
             name="anonymous"
@@ -168,7 +175,7 @@ export default function CreateForm() {
             isFavorited={0}
             isDeleted={0}
             isAnonymous={anonymous ? 1 : 0}
-            imgsUrl={null}
+            imgsUrl={JSON.stringify(imagePicker.urls)}
             createTime={new Date()}
             openPostId={null}
             isAdmin={false}

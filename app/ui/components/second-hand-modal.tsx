@@ -20,6 +20,7 @@ export interface SecondHandModalProps {
   authorQQNumber: string | number;
   authorAvatar: string | null;
   hasAuthorQQ: boolean;
+  imgsUrl: string | null;
   shareCount: number;
   visible: boolean;
   onClose: () => void;
@@ -37,6 +38,7 @@ export default function SecondHandModal({
   authorQQNumber,
   authorAvatar,
   hasAuthorQQ,
+  imgsUrl,
   shareCount,
   visible,
   onClose,
@@ -75,6 +77,7 @@ export default function SecondHandModal({
             authorQQNumber={authorQQNumber}
             authorAvatar={authorAvatar}
             hasAuthorQQ={hasAuthorQQ}
+            imgsUrl={imgsUrl}
             variant="modal"
             headerActions={
               <div className="flex shrink-0 items-center gap-2">

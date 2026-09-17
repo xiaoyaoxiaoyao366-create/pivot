@@ -5,7 +5,8 @@ import type { ResultSetHeader } from 'mysql2';
 import { revalidatePath } from 'next/cache';
 import { getCurrentUserJWTP, getCurrentUserJWTPid, requireAuth } from '@/auth';
 import { fetchSecondHandPosts, insertSecondHandPost } from '@/app/lib/dal';
-import { mapSecondHandForClient } from '@/app/lib/utils';
+import { removePostImages, savePostImagesFromForm } from '@/app/lib/upload';
+import { mapSecondHandForClient, parseImgsUrl } from '@/app/lib/utils';
 import {
   createSecondHandPostSchema,
   fetchMoreSecondHandSchema,
@@ -86,14 +87,22 @@ export async function createSecondHandPost(formData: FormData): Promise<ActionRe
     };
   }
 
+  // 解析并保存图片，如果没有保存成功，就弹出错误消息
+  const images = await savePostImagesFromForm(formData);
+  if (!images.ok) {
+    return { success: false, message: images.message };
+  }
+
   try {
     // 操作数据库，插入二手贴
-    await insertSecondHandPost({ authorId, ...parsed.data });
+    await insertSecondHandPost({ authorId, ...parsed.data, imgsUrl: images.imgsUrl });
     // 刷新二手资源页面
     revalidatePath('/mainpage/resources');
     // 返回成功信息
     return { success: true, message: '发布成功' };
   } catch (error) {
+    // 入库失败时回滚已落盘的图片，避免留孤儿文件
+    if (images.imgsUrl) await removePostImages(parseImgsUrl(images.imgsUrl));
     console.error('发布二手帖错误', error);
     return { success: false, message: '数据库错误：无法发布二手帖！' };
   }

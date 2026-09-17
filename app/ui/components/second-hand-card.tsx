@@ -16,6 +16,7 @@ export interface SecondHandCardProps {
   authorQQNumber: string | number;
   authorAvatar: string | null;
   hasAuthorQQ: boolean;
+  imgsUrl: string | null;
   shareCount: number;
   openSecondHandPostId?: number | null;
   /** 同页重复帖只让一张卡挂弹窗 */
@@ -34,6 +35,7 @@ export default function SecondHandCard({
   authorQQNumber,
   authorAvatar,
   hasAuthorQQ,
+  imgsUrl,
   shareCount = 0,
   openSecondHandPostId = null,
   ownsModal = true,
@@ -65,6 +67,7 @@ export default function SecondHandCard({
           authorQQNumber={authorQQNumber}
           authorAvatar={authorAvatar}
           hasAuthorQQ={hasAuthorQQ}
+          imgsUrl={imgsUrl}
         />
       </article>
 
@@ -81,6 +84,7 @@ export default function SecondHandCard({
           authorQQNumber={authorQQNumber}
           authorAvatar={authorAvatar}
           hasAuthorQQ={hasAuthorQQ}
+          imgsUrl={imgsUrl}
           shareCount={shareCount}
           visible={modal.visible}
           onClose={modal.close}

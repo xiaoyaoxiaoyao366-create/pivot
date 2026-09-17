@@ -5,8 +5,9 @@ import { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { revalidatePath } from 'next/cache';
 import { requireAuth, getCurrentUserJWTPid, getCurrentUserJWTP } from '@/auth';
 import { fetchUserById, fetchPosts, insertPost } from '@/app/lib/dal';
+import { removePostImages, savePostImagesFromForm } from '@/app/lib/upload';
 import type { ActionResult, FetchPostsResult, PostListCursor } from '@/app/lib/types';
-import { mapPostCardForClient } from '@/app/lib/utils';
+import { mapPostCardForClient, parseImgsUrl } from '@/app/lib/utils';
 import {
   createPostSchema,
   deletePostSchema,
@@ -36,14 +37,23 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
       message: '账号不存在，请重新登录后再试',
     };
   }
+  const images = await savePostImagesFromForm(formData);
+  if (!images.ok) {
+    return {
+      success: false,
+      message: images.message,
+    };
+  }
   try {
-    await insertPost({ authorId, title, content, anonymous });
+    await insertPost({ authorId, title, content, anonymous, imgsUrl: images.imgsUrl });
     revalidatePath('/mainpage/campuswall');
     return {
       message: '帖子创建成功',
       success: true,
     };
   } catch (error) {
+    // 入库失败时回滚已落盘的图片，避免留孤儿文件
+    if (images.imgsUrl) await removePostImages(parseImgsUrl(images.imgsUrl));
     console.error(error);
     return {
       message: '数据库错误：无法写入帖子！',

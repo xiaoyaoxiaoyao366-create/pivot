@@ -45,11 +45,12 @@ export async function insertPost(data: {
   title: string;
   content: string;
   anonymous: 0 | 1;
+  imgsUrl: string | null;
 }): Promise<number> {
   try {
     const [result] = await pool.query<ResultSetHeader>(
-      'INSERT INTO post_cards (author_id, title, content, create_time, is_anonymous) VALUES (?, ?, ?, ?, ?)',
-      [data.authorId, data.title, data.content, new Date(), data.anonymous],
+      'INSERT INTO post_cards (author_id, title, content, create_time, is_anonymous, imgs_url) VALUES (?, ?, ?, ?, ?, ?)',
+      [data.authorId, data.title, data.content, new Date(), data.anonymous, data.imgsUrl],
     );
     return result.insertId;
   } catch (error) {

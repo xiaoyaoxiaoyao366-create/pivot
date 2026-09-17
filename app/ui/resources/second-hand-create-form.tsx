@@ -10,6 +10,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { Button } from '@/app/ui/button';
 import FilterChips from '@/app/ui/components/filter-chips';
+import ImagePicker, { useImagePicker } from '@/app/ui/components/image-picker';
 import SecondHandCard from '@/app/ui/components/second-hand-card';
 import { Toggle } from '@/app/ui/settings/settings-panel';
 import { createSecondHandPost } from '@/app/lib/actions';
@@ -53,6 +54,7 @@ export default function SecondHandCreateForm() {
   const [message, setMessage] = useState('');
   // 是否正在提交
   const [isPending, setIsPending] = useState(false);
+  const imagePicker = useImagePicker();
 
   const handleSubmit = async (formData: FormData) => {
     // 清空消息，设置正在加载
@@ -60,6 +62,9 @@ export default function SecondHandCreateForm() {
     setIsPending(true);
 
     try {
+      // 文件以 state 为准重建，保证缩略图移除后不会多传
+      formData.delete('images');
+      imagePicker.files.forEach((file) => formData.append('images', file));
       // 提交表单
       const result = await createSecondHandPost(formData);
       // 提交成功，直接返回二手资源页
@@ -230,6 +235,9 @@ export default function SecondHandCreateForm() {
           />
         </div>
 
+        {/* 图片 */}
+        <ImagePicker picker={imagePicker} />
+
         {/* 错误提示 */}
         <div
           className="flex min-h-[20px] items-center gap-1.5"
@@ -278,6 +286,7 @@ export default function SecondHandCreateForm() {
             authorQQNumber={userQQNumber ?? ''}
             authorAvatar={avatar}
             hasAuthorQQ={Boolean(userQQNumber)}
+            imgsUrl={JSON.stringify(imagePicker.urls)}
             shareCount={0}
             openSecondHandPostId={null}
             ownsModal={false}

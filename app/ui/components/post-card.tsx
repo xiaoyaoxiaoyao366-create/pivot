@@ -56,6 +56,7 @@ export default function PostCard({
   isPraised,
   isFavorited,
   isAnonymous,
+  imgsUrl,
   createTime,
   openPostId,
   isAdmin = false,
@@ -110,6 +111,7 @@ export default function PostCard({
     content,
     postType,
     isAnonymous,
+    imgsUrl,
     createTime,
   };
 
