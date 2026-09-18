@@ -34,6 +34,21 @@ const POST_TYPES = [
 
 // ---------- 1. 文字提取与预过滤 ----------
 
+/** 导出 JSON 中消息正文里的一段元素（只声明脚本实际消费的字段） */
+interface ExportElement {
+  type: string;
+  data?: { text?: string; messages?: ExportMessage[] };
+}
+
+/** 导出 JSON 中的一条消息 */
+interface ExportMessage {
+  id?: string;
+  time: string;
+  system?: boolean;
+  sender?: { uin?: string | number; name?: string };
+  content?: { elements?: ExportElement[] };
+}
+
 interface Candidate {
   id: string;
   uin: string;
@@ -43,7 +58,7 @@ interface Candidate {
 }
 
 /** 提取一条叶子消息中的纯文字（reply / image / video / forward 跳过） */
-function extractLeafText(msg: any): string {
+function extractLeafText(msg: ExportMessage): string {
   const parts: string[] = [];
   for (const el of msg?.content?.elements ?? []) {
     if (el.type === 'text' && typeof el.data?.text === 'string') {
@@ -59,12 +74,12 @@ function extractLeafText(msg: any): string {
  * author 始终锁定为最外层发帖人（群里真正发出这条消息的人）。
  */
 function expandMessage(
-  msg: any,
+  msg: ExportMessage,
   author: { uin: string; nickname: string; time: string },
   candidates: Candidate[],
   counters: { droppedNoText: number },
 ): void {
-  const forwardEl = msg.content?.elements?.find((el: any) => el.type === 'forward');
+  const forwardEl = msg.content?.elements?.find((el) => el.type === 'forward');
   if (forwardEl) {
     const subs = forwardEl.data?.messages ?? [];
     if (subs.length === 0) {
@@ -93,7 +108,7 @@ function expandMessage(
 
 /** 输入 jsonPath，输出 Candidate 数组 */
 function collectCandidates(jsonPath: string): Candidate[] {
-  const data = JSON.parse(fs.readFileSync(jsonPath, 'utf-8'));
+  const data = JSON.parse(fs.readFileSync(jsonPath, 'utf-8')) as { messages?: ExportMessage[] };
   const candidates: Candidate[] = [];
   let droppedSystem = 0;
   const counters = { droppedNoText: 0 };
@@ -154,15 +169,25 @@ const SYSTEM_PROMPT = `你是校园二手交易群的消息分析助手。给你
 
 只输出 JSON，格式：{"results": [...]}`;
 
+/** LLM 返回的单条结果：除 index 外都未经校验，逐项判断后再使用 */
+interface RawLlmResult {
+  index: number;
+  isSecondHand?: unknown;
+  itemName?: unknown;
+  sellingType?: unknown;
+  priceYuan?: unknown;
+  postType?: unknown;
+}
+
 function parseLlmResults(raw: string | null | undefined): LlmResult[] | null {
   if (!raw) return null;
   try {
-    const parsed = JSON.parse(raw);
-    const arr = parsed.results ?? parsed;
+    const parsed: unknown = JSON.parse(raw);
+    const arr = Array.isArray(parsed) ? parsed : (parsed as { results?: unknown }).results;
     if (!Array.isArray(arr)) return null;
-    return arr
-      .filter((r: any) => typeof r?.index === 'number')
-      .map((r: any) => ({
+    return (arr as RawLlmResult[])
+      .filter((r) => typeof r?.index === 'number')
+      .map((r) => ({
         index: r.index,
         isSecondHand: r.isSecondHand === true,
         itemName: typeof r.itemName === 'string' && r.itemName.trim() ? r.itemName.trim() : null,
@@ -171,7 +196,7 @@ function parseLlmResults(raw: string | null | undefined): LlmResult[] | null {
           typeof r.priceYuan === 'number' && Number.isFinite(r.priceYuan) && r.priceYuan >= 0
             ? r.priceYuan
             : null,
-        postType: POST_TYPES.includes(r.postType) ? r.postType : null,
+        postType: POST_TYPES.find((t) => t === r.postType) ?? null,
       }));
   } catch {
     return null;
