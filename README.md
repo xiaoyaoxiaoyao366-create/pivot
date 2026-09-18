@@ -67,6 +67,7 @@ pnpm run dev
 | `pnpm run dev` | 开发服务器；启动时会通过 `instrumentation.ts` 注册 QCE 导出目录监听 |
 | `pnpm run build` / `pnpm start` | 生产构建与启动 |
 | `pnpm lint` | ESLint |
+| `pnpm migrate` | 执行 `migrations/` 里尚未应用的 SQL |
 | `pnpm import:second-hand -- <json路径>` | 从 QQ 群导出 JSON 提取二手帖并入库 |
 | `pnpm import:second-hand -- <json路径> --dry-run` | 只打印 LLM 结果，不写库 |
 
@@ -109,8 +110,10 @@ app/
   mainpage/           # 登录后业务页面
   ui/                 # 组件与布局
 scripts/
+  migrate.ts          # 按序号执行 migrations/*.sql
   import-second-hand.ts
   load-env.ts         # 脚本加载 .env.local
+migrations/           # 数据库结构变更（001_init.sql 起）
 docs/
   backend-api.md      # API / 表结构说明
 auth.ts               # JWT 会话

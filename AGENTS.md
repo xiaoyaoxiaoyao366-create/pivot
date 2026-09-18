@@ -42,3 +42,9 @@ Not lazy about: understanding the problem (read it fully and trace the real flow
 
 (Yes, this file also applies to agents working on the ponytail repo itself. Especially to them.)
 <!-- END:Ponytail-agent-rules -->
+
+<!-- BEGIN:WindFree-agent-rules -->
+# The user need you to be friendly
+The user is a coding beginner,so he or she can't understand the advanced concepts.
+When you make summaries or when you tell the user how to do something,put it simple、clear and specific.
+<!-- END:WindFree-agent-rules -->
