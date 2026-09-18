@@ -8,6 +8,7 @@ import { Button } from '@/app/ui/button';
 import { useActionState } from 'react';
 import { register } from '@/app/lib/actions';
 import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 
 export default function RegisterForm() {
   const searchParams = useSearchParams();
@@ -119,6 +120,18 @@ export default function RegisterForm() {
             <p className="text-sm text-red-500">{errorMessage}</p>
           </>
         )}
+      </div>
+      {/* 登录入口 */}
+      <div className="text-center">
+        <p className="text-sm text-[#64748B]">
+          已有账号？{' '}
+          <Link
+            href="/login"
+            className="font-medium text-[#936dff] transition-colors hover:text-[#7c5ce0] hover:underline"
+          >
+            立即登录
+          </Link>
+        </p>
       </div>
     </form>
   );

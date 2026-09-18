@@ -217,13 +217,13 @@ export const fetchMorePostsSchema = z.object({
 
 export const SECOND_HAND_SELLING_TYPES = ['出售', '求购'] as const;
 export const SECOND_HAND_POST_TYPES = [
+  '其他',
   '学习资料',
   '生活用品',
   '电子产品',
   '服饰鞋包',
   '交通工具',
   '健身运动',
-  '其他',
 ] as const;
 
 /** 价格筛选上限（元）；对应 cent 上限为 ×100 */

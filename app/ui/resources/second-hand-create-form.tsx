@@ -47,7 +47,7 @@ export default function SecondHandCreateForm() {
   // 价格
   const [priceYuan, setPriceYuan] = useState('');
   // 面议
-  const [negotiable, setNegotiable] = useState(false);
+  const [negotiable, setNegotiable] = useState(true);
   // 正文内容
   const [content, setContent] = useState('');
   // 错误提示
