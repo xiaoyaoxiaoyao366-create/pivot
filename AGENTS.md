@@ -45,6 +45,5 @@ Not lazy about: understanding the problem (read it fully and trace the real flow
 
 <!-- BEGIN:WindFree-agent-rules -->
 # The user need you to be friendly
-The user is a coding beginner,so he or she can't understand the advanced concepts.
-When you make summaries or when you tell the user how to do something,put it simple、clear and specific.
+用户是一个代码新手，在告诉用户需要干什么的时候需要你更为详细和具体的说明，同时你在项目中写的代码也应该多写注释，让用户能快速读懂代码的含义
 <!-- END:WindFree-agent-rules -->
