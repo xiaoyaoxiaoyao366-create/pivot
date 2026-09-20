@@ -279,7 +279,7 @@ export default function ImageLightbox({ urls, initialIndex, onClose }: ImageLigh
             <img
               src={urls[index]}
               alt={`帖子图片 ${index + 1}`}
-              className="rounded-lg object-contain shadow-2xl"
+              className="rounded-lg object-contain"
               ref={syncNatural}
               onLoad={(e) => syncNatural(e.currentTarget)}
               style={{
